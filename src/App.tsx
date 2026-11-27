@@ -24,6 +24,7 @@ import Board from "./components/Board/Board";
 import GameControls from "./components/GameControls/GameControls";
 import Hand from "./components/Hand/Hand";
 import ShortcutsToggle from "./components/ShortcutsToggle/ShortcutsToggle";
+import Announcer from "./components/Announcer/Announcer";
 import styles from "./App.module.css";
 
 const RULES_SEEN_KEY = "cardDuelRulesSeen";
@@ -89,6 +90,7 @@ function App() {
     <>
       <RulesOverlay visible={rulesVisible} onBeginDuel={handleBeginDuel} />
       <ScreenGuard />
+      <Announcer />
       <GameOverOverlay
         visible={state.gameEnded}
         outcome={outcome}
