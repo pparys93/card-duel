@@ -3,6 +3,7 @@ import { gameReducer, canDrawCard, allPlayerSlotsFull } from "./game/reducer";
 import { createInitialState } from "./game/initialState";
 import { DRAW_COST } from "./game/constants";
 import { useSoundEffects } from "./hooks/useSoundEffects";
+import { useGameLog } from "./hooks/useGameLog";
 import { useKeyboardShortcuts } from "./hooks/useKeyboardShortcuts";
 import { useInputMode } from "./hooks/useInputMode";
 import {
@@ -52,6 +53,7 @@ function App() {
   const overlayOpen = rulesVisible || state.gameEnded;
   const shortcutsEnabled = useSyncExternalStore(subscribeToShortcutsEnabled, isShortcutsEnabled);
   useSoundEffects(state);
+  useGameLog(state);
   // inert doesn't block a document listener, so pause the shortcuts while an overlay covers the board
   useKeyboardShortcuts(state, dispatch, !overlayOpen && shortcutsEnabled);
   useInputMode();
