@@ -3,9 +3,6 @@ export interface Announcement {
   text: string;
 }
 
-// old entries are dropped; the region is a short history, not an archive
-export const MAX_ANNOUNCEMENTS = 20;
-
 // the list is replaced (never mutated) on every change, so useSyncExternalStore
 // can compare snapshots by reference
 let announcements: readonly Announcement[] = [];
@@ -25,7 +22,9 @@ export function announce(text: string): void {
   const trimmed = text.trim();
   if (trimmed === "") return;
 
-  announcements = [...announcements, { id: nextId++, text: trimmed }].slice(-MAX_ANNOUNCEMENTS);
+  // entries are only added; dropping an old one while newer ones stayed made NVDA read out
+  // the whole region on every later update, so only a restart removes them (all at once)
+  announcements = [...announcements, { id: nextId++, text: trimmed }];
   notify();
 }
 

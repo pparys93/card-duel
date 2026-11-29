@@ -40,16 +40,16 @@ describe("announcer", () => {
     expect(listener).not.toHaveBeenCalled();
   });
 
-  it("keeps only the latest MAX_ANNOUNCEMENTS entries", async () => {
-    const { announce, getAnnouncements, MAX_ANNOUNCEMENTS } = await load();
-    const total = MAX_ANNOUNCEMENTS + 3;
+  // dropping an old entry while newer ones stayed made NVDA read out the whole region
+  it("never drops an entry, however many are announced", async () => {
+    const { announce, getAnnouncements } = await load();
 
-    for (let i = 1; i <= total; i++) announce(`message ${i}`);
+    for (let i = 1; i <= 1000; i++) announce(`message ${i}`);
 
     const texts = getAnnouncements().map((entry) => entry.text);
-    expect(texts).toHaveLength(MAX_ANNOUNCEMENTS);
-    expect(texts[0]).toBe("message 4");
-    expect(texts[texts.length - 1]).toBe(`message ${total}`);
+    expect(texts).toHaveLength(1000);
+    expect(texts[0]).toBe("message 1");
+    expect(texts[999]).toBe("message 1000");
   });
 
   it("returns the same list object until something changes (stable snapshot)", async () => {
