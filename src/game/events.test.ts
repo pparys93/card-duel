@@ -18,13 +18,13 @@ const heal = makeHandCard("h", { id: "potion", name: "Potion", type: "heal", sta
 
 describe("getGameEvents", () => {
   describe("drawing a card", () => {
-    it("reports the card that appeared in the hand", () => {
+    it("reports the card that appeared in the hand and the mana left after paying for it", () => {
       mockRandom(0); // pickRandom(cards) -> the first card, Ensnare
       mockUuids();
       const state = makeState({ hand: [attack] });
 
       expect(transition(state, { type: "DRAW_CARD" })).toEqual([
-        { type: "card-drawn", card: { ...card("ensnare"), instanceId: "uuid-1" } },
+        { type: "card-drawn", card: { ...card("ensnare"), instanceId: "uuid-1" }, manaAfter: 4 },
       ]);
     });
   });
@@ -34,7 +34,13 @@ describe("getGameEvents", () => {
       const state = makeState({ hand: [attack], selectedInstanceId: "a" });
 
       expect(transition(state, { type: "PLACE_CARD", slotIndex: 0 })).toEqual([
-        { type: "player-played", card: attack, slotIndex: 0, effect: { kind: "damage", amount: 3, hpAfter: 17 } },
+        {
+          type: "player-played",
+          card: attack,
+          slotIndex: 0,
+          effect: { kind: "damage", amount: 3, hpAfter: 17 },
+          manaAfter: 3,
+        },
       ]);
     });
 
@@ -51,7 +57,13 @@ describe("getGameEvents", () => {
       const state = makeState({ hand: [heal], selectedInstanceId: "h", player: { hp: 15, mana: 5 } });
 
       expect(transition(state, { type: "PLACE_CARD", slotIndex: 2 })).toEqual([
-        { type: "player-played", card: heal, slotIndex: 2, effect: { kind: "heal", amount: 4, hpAfter: 19 } },
+        {
+          type: "player-played",
+          card: heal,
+          slotIndex: 2,
+          effect: { kind: "heal", amount: 4, hpAfter: 19 },
+          manaAfter: 3,
+        },
       ]);
     });
 
@@ -69,6 +81,14 @@ describe("getGameEvents", () => {
       const [event] = transition(state, { type: "PLACE_CARD", slotIndex: 0 });
 
       expect(event).toMatchObject({ effect: { kind: "heal", amount: 0, hpAfter: 20 } });
+    });
+
+    it("reports 0 mana left when the card used all of it", () => {
+      const state = makeState({ hand: [attack], selectedInstanceId: "a", player: { hp: 20, mana: 2 } });
+
+      const [event] = transition(state, { type: "PLACE_CARD", slotIndex: 0 });
+
+      expect(event).toMatchObject({ manaAfter: 0 });
     });
 
     it("reports only the new card when other slots are already taken", () => {
@@ -193,21 +213,21 @@ describe("formatGameEvent", () => {
   const fireball = card("fireball");
 
   it.each<[string, GameEvent, string]>([
-    ["a drawn card", { type: "card-drawn", card: fireball }, "You drew Fireball."],
+    ["a drawn card", { type: "card-drawn", card: fireball, manaAfter: 4 }, "You drew Fireball. You have 4 mana left."],
     [
       "an attack (slots are numbered from 1)",
-      { type: "player-played", card: ensnare, slotIndex: 0, effect: { kind: "damage", amount: 3, hpAfter: 17 } },
-      "You played Ensnare in slot 1 for 3 damage. Enemy HP 17.",
+      { type: "player-played", card: ensnare, slotIndex: 0, effect: { kind: "damage", amount: 3, hpAfter: 17 }, manaAfter: 0 },
+      "You played Ensnare in slot 1 for 3 damage. Enemy HP 17. You have 0 mana left.",
     ],
     [
       "a heal",
-      { type: "player-played", card: heal, slotIndex: 3, effect: { kind: "heal", amount: 4, hpAfter: 19 } },
-      "You played Potion in slot 4 and healed 4. Your HP 19.",
+      { type: "player-played", card: heal, slotIndex: 3, effect: { kind: "heal", amount: 4, hpAfter: 19 }, manaAfter: 1 },
+      "You played Potion in slot 4 and healed 4. Your HP 19. You have 1 mana left.",
     ],
     [
       "a heal at full HP",
-      { type: "player-played", card: heal, slotIndex: 1, effect: { kind: "heal", amount: 0, hpAfter: 20 } },
-      "You played Potion in slot 2, but your HP was already full.",
+      { type: "player-played", card: heal, slotIndex: 1, effect: { kind: "heal", amount: 0, hpAfter: 20 }, manaAfter: 2 },
+      "You played Potion in slot 2, but your HP was already full. You have 2 mana left.",
     ],
     [
       "one enemy card",
@@ -223,6 +243,21 @@ describe("formatGameEvent", () => {
       "three enemy cards",
       { type: "enemy-played", cards: [ensnare, lightning, fireball], damage: 12, playerHp: 8 },
       "Enemy played Ensnare, Lightning and Fireball for 12 damage. Your HP 8.",
+    ],
+    [
+      "the same enemy card twice",
+      { type: "enemy-played", cards: [lightning, lightning], damage: 4, playerHp: 10 },
+      "Enemy played Lightning twice for 4 damage. Your HP 10.",
+    ],
+    [
+      "the same enemy card three times",
+      { type: "enemy-played", cards: [ensnare, ensnare, ensnare], damage: 9, playerHp: 11 },
+      "Enemy played Ensnare 3 times for 9 damage. Your HP 11.",
+    ],
+    [
+      "a repeated enemy card next to another one",
+      { type: "enemy-played", cards: [fireball, lightning, fireball], damage: 16, playerHp: 4 },
+      "Enemy played Fireball twice and Lightning for 16 damage. Your HP 4.",
     ],
     ["an enemy turn without cards", { type: "enemy-passed" }, "Enemy played no cards."],
     ["the player's turn", { type: "turn-started", side: "player", mana: 3 }, "Your turn. You have 3 mana."],
