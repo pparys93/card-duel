@@ -8,8 +8,9 @@ import styles from "./Announcer.module.css";
 function Announcer() {
   const announcements = useSyncExternalStore(subscribeToAnnouncements, getAnnouncements);
 
+  // unnamed on purpose: NVDA read the name out after every announcement
   return (
-    <div className={styles.log} role="log" aria-label="Game log">
+    <div className={styles.log} role="log">
       {announcements.map((announcement) => (
         <p key={announcement.id}>{announcement.text}</p>
       ))}
