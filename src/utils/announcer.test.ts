@@ -23,6 +23,18 @@ describe("announcer", () => {
     expect(new Set(list.map((entry) => entry.id)).size).toBe(2);
   });
 
+  // a repeated rejection (d pressed three times) must be read out every time
+  it("announces the same text again as a new entry", async () => {
+    const { announce, getAnnouncements } = await load();
+
+    announce("same");
+    announce("same");
+
+    const list = getAnnouncements();
+    expect(list.map((entry) => entry.text)).toEqual(["same", "same"]);
+    expect(list[0].id).not.toBe(list[1].id);
+  });
+
   it("stores the text without surrounding whitespace", async () => {
     const { announce, getAnnouncements } = await load();
     announce("  Your turn  ");

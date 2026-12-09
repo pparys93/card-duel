@@ -1,5 +1,7 @@
 import { useEffect, useReducer, useState, useSyncExternalStore } from "react";
-import { gameReducer, canDrawCard, allPlayerSlotsFull } from "./game/reducer";
+import { gameReducer, canDrawCard, allPlayerSlotsFull, type GameAction } from "./game/reducer";
+import { explainRejection, formatRejection } from "./game/rejection";
+import { getShortcutConfirmation } from "./game/confirmations";
 import { createInitialState } from "./game/initialState";
 import { DRAW_COST } from "./game/constants";
 import { useSoundEffects } from "./hooks/useSoundEffects";
@@ -12,6 +14,8 @@ import {
   toggleSoundMuted,
   subscribeToSoundMuted,
 } from "./utils/sounds";
+import { announce } from "./utils/announcer";
+import { isScreenGuardActive } from "./utils/screenGuard";
 import {
   isShortcutsEnabled,
   setShortcutsEnabled,
@@ -52,10 +56,32 @@ function App() {
   const [state, dispatch] = useReducer(gameReducer, undefined, createInitialState);
   const overlayOpen = rulesVisible || state.gameEnded;
   const shortcutsEnabled = useSyncExternalStore(subscribeToShortcutsEnabled, isShortcutsEnabled);
+
+  // silent while the screen guard covers the board, like the game log and the sounds; 
+  // keyboard focus still reaches the cards under it, so rejected actions can come from there
+  const say = (text: string) => {
+    if (!isScreenGuardActive()) announce(text);
+  };
+
+  // the one door for the player's actions; says why one is turned down, then sends it anyway so
+  // the reducer alone decides; a mismatch can cost a wrong message but never block a legal move
+  const dispatchPlayer = (action: GameAction) => {
+    const rejection = explainRejection(state, action);
+    if (rejection) say(formatRejection(rejection));
+    dispatch(action);
+    return rejection;
+  };
+
+  const dispatchShortcut = (action: GameAction) => {
+    if (dispatchPlayer(action) !== null) return;
+    const confirmation = getShortcutConfirmation(action, state);
+    if (confirmation) say(confirmation);
+  };
+
   useSoundEffects(state);
   useGameLog(state);
   // inert doesn't block a document listener, so pause the shortcuts while an overlay covers the board
-  useKeyboardShortcuts(state, dispatch, !overlayOpen && shortcutsEnabled);
+  useKeyboardShortcuts(state, dispatchShortcut, !overlayOpen && shortcutsEnabled);
   useInputMode();
 
   const soundMuted = useSyncExternalStore(subscribeToSoundMuted, isSoundMuted);
@@ -125,8 +151,8 @@ function App() {
           canEndTurn={state.turn === "player"}
           soundMuted={soundMuted}
           shortcutsEnabled={shortcutsEnabled}
-          onDrawCard={() => dispatch({ type: "DRAW_CARD" })}
-          onEndTurn={() => dispatch({ type: "END_PLAYER_TURN" })}
+          onDrawCard={() => dispatchPlayer({ type: "DRAW_CARD" })}
+          onEndTurn={() => dispatchPlayer({ type: "END_PLAYER_TURN" })}
           onToggleSound={toggleSoundMuted}
         />
 
@@ -134,7 +160,7 @@ function App() {
           variant="player"
           slots={state.playerBoard}
           highlightEmptySlots={state.selectedInstanceId !== null}
-          onPlaceCard={(slotIndex) => dispatch({ type: "PLACE_CARD", slotIndex })}
+          onPlaceCard={(slotIndex) => dispatchPlayer({ type: "PLACE_CARD", slotIndex })}
         />
 
         <Hand
@@ -143,8 +169,8 @@ function App() {
           playerMana={state.player.mana}
           canPlace={state.turn === "player" && !allPlayerSlotsFull(state)}
           shortcutsEnabled={shortcutsEnabled}
-          onSelectCard={(instanceId) => dispatch({ type: "SELECT_CARD", instanceId })}
-          onDropCard={(slotIndex) => dispatch({ type: "PLACE_CARD", slotIndex })}
+          onSelectCard={(instanceId) => dispatchPlayer({ type: "SELECT_CARD", instanceId })}
+          onDropCard={(slotIndex) => dispatchPlayer({ type: "PLACE_CARD", slotIndex })}
         />
 
         <PlayerPanel

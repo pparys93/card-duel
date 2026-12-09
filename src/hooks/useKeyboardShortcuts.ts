@@ -1,14 +1,15 @@
 import { useEffect, useEffectEvent } from "react";
-import type { Dispatch } from "react";
+import { formatSoundConfirmation } from "../game/confirmations";
 import type { GameAction } from "../game/reducer";
 import { getShortcutCommand } from "../game/shortcuts";
 import type { GameState } from "../game/types";
+import { announce } from "../utils/announcer";
 import { isScreenGuardActive } from "../utils/screenGuard";
-import { toggleSoundMuted } from "../utils/sounds";
+import { isSoundMuted, toggleSoundMuted } from "../utils/sounds";
 
 export function useKeyboardShortcuts(
   state: GameState,
-  dispatch: Dispatch<GameAction>,
+  dispatch: (action: GameAction) => void,
   enabled: boolean,
 ) {
   // effect event: always sees the latest state, so the listener isn't re-registered after every action
@@ -17,8 +18,13 @@ export function useKeyboardShortcuts(
     const command = getShortcutCommand(event, state);
     if (command === null) return;
 
-    if (command.type === "TOGGLE_SOUND") toggleSoundMuted();
-    else dispatch(command);
+    if (command.type === "TOGGLE_SOUND") {
+      toggleSoundMuted();
+      // focus isn't on the mute button, so its aria-pressed change is not read out
+      announce(formatSoundConfirmation(isSoundMuted()));
+    } else {
+      dispatch(command);
+    }
   });
 
   useEffect(() => {
