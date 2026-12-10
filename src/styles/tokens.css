@@ -41,6 +41,7 @@
   --color-text-panel-heal: #4ea96b;
   --color-text-card-description: #aebfd6;
   --color-text-key-hint: var(--color-text-base-default);
+  --color-text-feedback-message: var(--color-text-base-default);
 
   --color-bg-arena: radial-gradient(ellipse at top, #1e2a3a 0%, #0d1117 60%);
   --color-bg-panel: rgba(255, 255, 255, 0.04);
@@ -61,6 +62,7 @@
   --color-bg-card-art-overlay-end: rgba(255, 255, 255, 0.01);
   --color-bg-key-hint: rgba(13, 17, 23, 0.85);
   --color-bg-shortcuts-toggle: rgba(13, 17, 23, 0.95);
+  --color-bg-feedback-message: rgba(13, 17, 23, 0.95);
   --color-bg-scrollbar-track: rgba(255, 255, 255, 0.05);
   --color-bg-scrollbar-thumb: rgba(124, 183, 255, 0.55);
   --color-bg-scrollbar-thumb-hover: rgba(124, 183, 255, 0.75);
@@ -73,6 +75,7 @@
   --color-border-card-art-divider: rgba(255, 255, 255, 0.07);
   --color-border-card-selected: #FFD700;
   --color-border-key-hint: rgba(255, 255, 255, 0.35);
+  --color-border-feedback-message: rgba(255, 139, 139, 0.6);
 
   --color-outline-slot-focus: rgba(124, 183, 255, 0.9);
   --color-outline-btn-focus: rgba(255, 255, 255, 0.9);
@@ -135,6 +138,7 @@
   --size-radius-card: var(--size-radius-global-lg);
   --size-radius-card-stat: var(--size-radius-global-sm);
   --size-radius-key-hint: var(--size-radius-global-sm);
+  --size-radius-feedback-message: var(--size-radius-global-md);
   
   /* half the bar height gives fully rounded ends; */
   --size-radius-scrollbar: calc(var(--size-height-scrollbar) / 2);

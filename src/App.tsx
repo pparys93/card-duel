@@ -1,6 +1,6 @@
 import { useEffect, useReducer, useState, useSyncExternalStore } from "react";
 import { gameReducer, canDrawCard, allPlayerSlotsFull, type GameAction } from "./game/reducer";
-import { explainRejection, formatRejection } from "./game/rejection";
+import { explainRejection, formatRejection, type Rejection } from "./game/rejection";
 import { getShortcutConfirmation } from "./game/confirmations";
 import { createInitialState } from "./game/initialState";
 import { DRAW_COST } from "./game/constants";
@@ -30,6 +30,9 @@ import GameControls from "./components/GameControls/GameControls";
 import Hand from "./components/Hand/Hand";
 import ShortcutsToggle from "./components/ShortcutsToggle/ShortcutsToggle";
 import Announcer from "./components/Announcer/Announcer";
+import FeedbackMessage, {
+  type FeedbackMessageData,
+} from "./components/FeedbackMessage/FeedbackMessage";
 import styles from "./App.module.css";
 
 const RULES_SEEN_KEY = "cardDuelRulesSeen";
@@ -53,21 +56,29 @@ function markRulesSeen(): void {
 
 function App() {
   const [rulesVisible, setRulesVisible] = useState(() => !hasSeenRules());
+  const [feedback, setFeedback] = useState<FeedbackMessageData | null>(null);
   const [state, dispatch] = useReducer(gameReducer, undefined, createInitialState);
   const overlayOpen = rulesVisible || state.gameEnded;
   const shortcutsEnabled = useSyncExternalStore(subscribeToShortcutsEnabled, isShortcutsEnabled);
 
-  // silent while the screen guard covers the board, like the game log and the sounds; 
+  // silent while the screen guard covers the board, like the game log and the sounds;
   // keyboard focus still reaches the cards under it, so rejected actions can come from there
   const say = (text: string) => {
     if (!isScreenGuardActive()) announce(text);
+  };
+
+  const reportRejection = (rejection: Rejection) => {
+    if (isScreenGuardActive()) return;
+    const text = formatRejection(rejection);
+    announce(text);
+    setFeedback((current) => ({ id: (current?.id ?? 0) + 1, text }));
   };
 
   // the one door for the player's actions; says why one is turned down, then sends it anyway so
   // the reducer alone decides; a mismatch can cost a wrong message but never block a legal move
   const dispatchPlayer = (action: GameAction) => {
     const rejection = explainRejection(state, action);
-    if (rejection) say(formatRejection(rejection));
+    if (rejection) reportRejection(rejection);
     dispatch(action);
     return rejection;
   };
@@ -144,6 +155,7 @@ function App() {
         />
 
         <Board variant="enemy" slots={state.enemyBoard} />
+        <FeedbackMessage message={feedback} />
 
         <GameControls
           drawCost={DRAW_COST}
