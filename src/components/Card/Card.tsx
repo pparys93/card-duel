@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import type { CSSProperties, KeyboardEvent, PointerEvent } from "react";
 import type { CardData } from "../../types/card";
 import { playSound } from "../../utils/sounds";
@@ -22,6 +23,7 @@ interface CardProps {
   handPosition?: number; // 1-based position in the hand; the same number selects the card from the keyboard
   onSelect?: () => void;
   onDrop?: (slotIndex: number) => void;
+  onDropMissed?: () => void;
   style?: CSSProperties;
 }
 
@@ -33,6 +35,7 @@ function Card({
   handPosition,
   onSelect,
   onDrop,
+  onDropMissed,
   style,
 }: CardProps) {
   const cardRef = useRef<HTMLDivElement>(null);
@@ -78,8 +81,9 @@ function Card({
 
       state.dragging = true;
       setIsDragging(true);
-      // SELECT_CARD toggles, so calling it on a selected card would deselect it and block the drop
-      if (!selected) onSelect?.();
+      // SELECT_CARD toggles, so calling it on a selected card would deselect it and block the drop;
+      // flushed at once, because a quick flick can drop before React has rendered the selection
+      if (!selected) flushSync(() => onSelect?.());
     }
 
     if (cardRef.current) {
@@ -117,6 +121,9 @@ function Card({
     const slotIndex = dropTarget?.dataset.slotIndex;
     if (slotIndex !== undefined) {
       onDrop?.(Number(slotIndex));
+    } else {
+      // not over a free slot; an occupied slot is no drop target either
+      onDropMissed?.();
     }
   };
 

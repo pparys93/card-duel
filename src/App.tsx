@@ -183,6 +183,7 @@ function App() {
           shortcutsEnabled={shortcutsEnabled}
           onSelectCard={(instanceId) => dispatchPlayer({ type: "SELECT_CARD", instanceId })}
           onDropCard={(slotIndex) => dispatchPlayer({ type: "PLACE_CARD", slotIndex })}
+          onDropMissed={() => reportRejection({ reason: "drop-missed" })}
         />
 
         <PlayerPanel

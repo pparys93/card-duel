@@ -315,6 +315,7 @@ describe("formatRejection", () => {
     ["no selected card", { reason: "no-card-selected" }, "Select a card first."],
     ["an occupied slot", { reason: "slot-occupied" }, "That slot is taken."],
     ["an unreachable case", { reason: "unavailable" }, "That action isn't allowed."],
+    ["a drop away from a free slot", { reason: "drop-missed" }, "Drop the card on a free slot."],
   ])("describes %s", (_label, rejection, sentence) => {
     expect(formatRejection(rejection)).toBe(sentence);
   });

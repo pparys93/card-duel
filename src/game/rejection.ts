@@ -15,7 +15,10 @@ export type Rejection =
   | { reason: "slot-occupied" }
   // rejected by the reducer but impossible from the UI (slot out of range, card not in hand);
   // a generic reason keeps explainRejection from answering null for a rejected action
-  | { reason: "unavailable" };
+  | { reason: "unavailable" }
+  // not a rule of the game (explainRejection never returns it); the UI reports it when a dragged
+  // card is dropped away from a free slot
+  | { reason: "drop-missed" };
 
 // checked first for every action, since nothing else matters when the player can't act
 function blockedByTurn(state: GameState): Rejection | null {
@@ -114,5 +117,7 @@ export function formatRejection(rejection: Rejection): string {
       return "That slot is taken.";
     case "unavailable":
       return "That action isn't allowed.";
+    case "drop-missed":
+      return "Drop the card on a free slot.";
   }
 }
