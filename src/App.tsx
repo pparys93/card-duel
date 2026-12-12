@@ -72,6 +72,7 @@ function App() {
     const text = formatRejection(rejection);
     announce(text);
     setFeedback((current) => ({ id: (current?.id ?? 0) + 1, text }));
+    playSound("actionRejected");
   };
 
   // the one door for the player's actions; says why one is turned down, then sends it anyway so
