@@ -9,7 +9,7 @@ interface HandProps {
   playerMana: number;
   canPlace: boolean;
   shortcutsEnabled: boolean;
-  onSelectCard?: (instanceId: string) => void;
+  onSelectCard?: (instanceId: string) => boolean | undefined;
   onDropCard?: (slotIndex: number) => void;
   onDropMissed?: () => void;
 }

@@ -53,6 +53,39 @@
   pointer-events: none;
 }
 
+.shake {
+  animation: shake 0.35s ease-in-out;
+}
+
+@keyframes shake {
+  0%,
+  100% {
+    translate: 0;
+  }
+  20% {
+    translate: -6px;
+  }
+  40% {
+    translate: 6px;
+  }
+  60% {
+    translate: -4px;
+  }
+  80% {
+    translate: 4px;
+  }
+}
+
+@keyframes shakeFadeOnly {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+
 @media (hover: hover) {
   .slot:not(.inactive):hover {
     transform: translateY(-4px);
@@ -79,5 +112,9 @@
 
   .slot:hover {
     transform: none;
+  }
+
+  .shake {
+    animation-name: shakeFadeOnly;
   }
 }

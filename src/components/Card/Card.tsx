@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import type { CSSProperties, KeyboardEvent, PointerEvent } from "react";
 import type { CardData } from "../../types/card";
+import { useShake } from "../../hooks/useShake";
 import { playSound } from "../../utils/sounds";
 import CardManaBadge from "../CardManaBadge/CardManaBadge";
 import CardArt from "../CardArt/CardArt";
@@ -21,7 +22,8 @@ interface CardProps {
   affordable?: boolean;
   canPlace?: boolean;
   handPosition?: number; // 1-based position in the hand; the same number selects the card from the keyboard
-  onSelect?: () => void;
+  // returns false when the game turned the action down, which makes the card shake
+  onSelect?: () => boolean | undefined;
   onDrop?: (slotIndex: number) => void;
   onDropMissed?: () => void;
   style?: CSSProperties;
@@ -48,6 +50,7 @@ function Card({
     dropTarget: null as HTMLElement | null,
   });
   const [isDragging, setIsDragging] = useState(false);
+  const { shaking, shake, onAnimationEnd } = useShake();
 
   const endDrag = () => {
     cardRef.current?.style.removeProperty("transform");
@@ -124,7 +127,12 @@ function Card({
     } else {
       // not over a free slot; an occupied slot is no drop target either
       onDropMissed?.();
+      shake();
     }
+  };
+
+  const select = () => {
+    if (onSelect?.() === false) shake();
   };
 
   const handleClick = () => {
@@ -132,13 +140,13 @@ function Card({
       suppressClickRef.current = false;
       return;
     }
-    onSelect?.();
+    select();
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     if (event.key === "Enter" || event.key === " ") {
       event.preventDefault(); // also stops a repeated Space from scrolling the page
-      if (!event.repeat) onSelect?.();
+      if (!event.repeat) select();
     }
   };
 
@@ -147,6 +155,7 @@ function Card({
     selected && styles.selected,
     !affordable && styles.unaffordable,
     isDragging && styles.dragging,
+    shaking && styles.shake,
   ]
     .filter(Boolean)
     .join(" ");
@@ -173,6 +182,7 @@ function Card({
       onPointerUp={handlePointerUp}
       onPointerCancel={endDrag}
       onPointerEnter={handlePointerEnter}
+      onAnimationEnd={onAnimationEnd}
     >
       <CardManaBadge mana={card.mana} />
       <CardArt icon={card.id} />

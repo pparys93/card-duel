@@ -1,4 +1,5 @@
 import type { CardData } from "../../types/card";
+import { useShake } from "../../hooks/useShake";
 import BoardCard from "../BoardCard/BoardCard";
 import styles from "./BoardSlot.module.css";
 
@@ -8,15 +9,19 @@ interface BoardSlotProps {
   card?: CardData;
   index?: number;
   highlighted?: boolean;
-  onPlace?: () => void;
+  // returns false when the game turned the action down, which makes the slot shake
+  onPlace?: () => boolean | undefined;
 }
 
 function BoardSlot({ variant, label, card, index, highlighted = false, onPlace }: BoardSlotProps) {
+  const { shaking, shake, onAnimationEnd } = useShake();
+
   const className = [
     styles.slot,
     variant === "enemy" && styles.inactive,
     card && styles.occupied,
     highlighted && !card && styles.highlighted,
+    shaking && styles.shake,
   ]
     .filter(Boolean)
     .join(" ");
@@ -36,7 +41,10 @@ function BoardSlot({ variant, label, card, index, highlighted = false, onPlace }
       type="button"
       className={className}
       aria-label={card ? `${label}, occupied by ${card.name}` : label}
-      onClick={onPlace}
+      onClick={() => {
+        if (onPlace?.() === false) shake();
+      }}
+      onAnimationEnd={onAnimationEnd}
       disabled={Boolean(card)}
       data-slot-index={index}
       data-drop-target={card ? undefined : "true"}

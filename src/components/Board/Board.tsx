@@ -6,7 +6,7 @@ interface BoardProps {
   variant: "enemy" | "player";
   slots: (CardData | undefined)[];
   highlightEmptySlots?: boolean;
-  onPlaceCard?: (slotIndex: number) => void;
+  onPlaceCard?: (slotIndex: number) => boolean | undefined;
 }
 
 function Board({ variant, slots, highlightEmptySlots = false, onPlaceCard }: BoardProps) {

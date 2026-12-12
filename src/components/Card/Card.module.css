@@ -90,6 +90,43 @@
   }
 }
 
+/* cardEnter stays in the list, or it would play again when this class is removed */
+.shake {
+  animation:
+    cardEnter 0.3s ease-out,
+    shake 0.35s ease-in-out;
+}
+
+/* translate, not transform: the fan rotation and the hover lift stay untouched */
+@keyframes shake {
+  0%,
+  100% {
+    translate: 0;
+  }
+  20% {
+    translate: -6px;
+  }
+  40% {
+    translate: 6px;
+  }
+  60% {
+    translate: -4px;
+  }
+  80% {
+    translate: 4px;
+  }
+}
+
+@keyframes shakeFadeOnly {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+
 @media (hover: hover) {
   .card:not(.selected):hover {
     transform: rotate(var(--card-rotation)) translateY(calc(-24px + var(--card-lift))) scale(1.05);
@@ -138,5 +175,9 @@
 
   .card:hover {
     transform: none;
+  }
+
+  .shake {
+    animation-name: cardEnter, shakeFadeOnly;
   }
 }

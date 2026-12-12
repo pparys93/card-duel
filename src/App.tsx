@@ -172,7 +172,7 @@ function App() {
           variant="player"
           slots={state.playerBoard}
           highlightEmptySlots={state.selectedInstanceId !== null}
-          onPlaceCard={(slotIndex) => dispatchPlayer({ type: "PLACE_CARD", slotIndex })}
+          onPlaceCard={(slotIndex) => dispatchPlayer({ type: "PLACE_CARD", slotIndex }) === null}
         />
 
         <Hand
@@ -181,7 +181,7 @@ function App() {
           playerMana={state.player.mana}
           canPlace={state.turn === "player" && !allPlayerSlotsFull(state)}
           shortcutsEnabled={shortcutsEnabled}
-          onSelectCard={(instanceId) => dispatchPlayer({ type: "SELECT_CARD", instanceId })}
+          onSelectCard={(instanceId) => dispatchPlayer({ type: "SELECT_CARD", instanceId }) === null}
           onDropCard={(slotIndex) => dispatchPlayer({ type: "PLACE_CARD", slotIndex })}
           onDropMissed={() => reportRejection({ reason: "drop-missed" })}
         />
