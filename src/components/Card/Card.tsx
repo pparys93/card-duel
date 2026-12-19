@@ -4,6 +4,7 @@ import type { CSSProperties, KeyboardEvent, PointerEvent } from "react";
 import type { CardData } from "../../types/card";
 import { useShake } from "../../hooks/useShake";
 import { playSound } from "../../utils/sounds";
+import { describeCard } from "../../utils/describeCard";
 import CardManaBadge from "../CardManaBadge/CardManaBadge";
 import CardArt from "../CardArt/CardArt";
 import CardContent from "../CardContent/CardContent";
@@ -171,7 +172,7 @@ function Card({
       style={style}
       tabIndex={0}
       role="button"
-      aria-label={`${card.name}, ${card.mana} mana, ${card.type === "attack" ? "Attack" : "Heal"} ${card.stat}${affordable ? "" : ", not enough mana to play"}`}
+      aria-label={`${describeCard(card)}${affordable ? "" : ", not enough mana to play"}`}
       aria-pressed={selected}
       aria-disabled={!affordable || undefined}
       aria-keyshortcuts={handPosition === undefined ? undefined : String(handPosition)}

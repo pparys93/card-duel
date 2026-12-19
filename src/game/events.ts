@@ -1,5 +1,6 @@
 import type { CardData } from "../types/card";
 import type { GameState } from "./types";
+import { describeCard } from "../utils/describeCard";
 
 // what a played card actually did, measured from the state before and after (not read from the card):
 // a heal at full HP restores 0, a finishing blow removes only the HP the target had left
@@ -94,7 +95,7 @@ function manaLeft(mana: number): string {
 export function formatGameEvent(event: GameEvent): string {
   switch (event.type) {
     case "card-drawn":
-      return `You drew ${event.card.name}. ${manaLeft(event.manaAfter)}`;
+      return `You drew ${describeCard(event.card)}. ${manaLeft(event.manaAfter)}`;
     case "player-played": {
       const played = `You played ${event.card.name} in slot ${event.slotIndex + 1}`;
       const { kind, amount, hpAfter } = event.effect;

@@ -213,7 +213,16 @@ describe("formatGameEvent", () => {
   const fireball = card("fireball");
 
   it.each<[string, GameEvent, string]>([
-    ["a drawn card", { type: "card-drawn", card: fireball, manaAfter: 4 }, "You drew Fireball. You have 4 mana left."],
+    [
+      "a drawn attack card (name, cost, type and value)",
+      { type: "card-drawn", card: attack, manaAfter: 4 },
+      "You drew Fireball, 2 mana, Attack 3. You have 4 mana left.",
+    ],
+    [
+      "a drawn heal card",
+      { type: "card-drawn", card: heal, manaAfter: 1 },
+      "You drew Potion, 2 mana, Heal 4. You have 1 mana left.",
+    ],
     [
       "an attack (slots are numbered from 1)",
       { type: "player-played", card: ensnare, slotIndex: 0, effect: { kind: "damage", amount: 3, hpAfter: 17 }, manaAfter: 0 },
