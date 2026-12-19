@@ -1,7 +1,8 @@
-import { useEffect, useReducer, useState, useSyncExternalStore } from "react";
+import { useEffect, useEffectEvent, useReducer, useRef, useState, useSyncExternalStore } from "react";
 import { gameReducer, canDrawCard, allPlayerSlotsFull, type GameAction } from "./game/reducer";
 import { explainRejection, formatRejection, type Rejection } from "./game/rejection";
 import { getShortcutConfirmation } from "./game/confirmations";
+import { formatNewGame } from "./game/events";
 import { createInitialState } from "./game/initialState";
 import { DRAW_COST } from "./game/constants";
 import { useSoundEffects } from "./hooks/useSoundEffects";
@@ -90,6 +91,23 @@ function App() {
     if (confirmation) say(confirmation);
   };
 
+  // a closing overlay takes its focused button with it and NVDA then reads the whole page; focusing the
+  // title avoids that. Keep above useGameLog: focus first, then the new-game sentence
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const overlayWasOpenRef = useRef(overlayOpen);
+  useEffect(() => {
+    if (overlayWasOpenRef.current && !overlayOpen) titleRef.current?.focus({ preventScroll: true });
+    overlayWasOpenRef.current = overlayOpen;
+  }, [overlayOpen]);
+
+  // the first game is announced when the rules close (restarts are announced in useGameLog)
+  const announceFirstGame = useEffectEvent(() => say(formatNewGame(state.player.mana)));
+  const rulesWereVisibleRef = useRef(rulesVisible);
+  useEffect(() => {
+    if (rulesWereVisibleRef.current && !rulesVisible) announceFirstGame();
+    rulesWereVisibleRef.current = rulesVisible;
+  }, [rulesVisible]);
+
   useSoundEffects(state);
   useGameLog(state);
   // inert doesn't block a document listener, so pause the shortcuts while an overlay covers the board
@@ -138,12 +156,14 @@ function App() {
       />
 
       <main className={styles.game} inert={overlayOpen}>
+        <h1 ref={titleRef} tabIndex={-1} className={styles.visuallyHidden}>
+          Card Duel
+        </h1>
+
         <ShortcutsToggle
           enabled={shortcutsEnabled}
           onToggle={() => setShortcutsEnabled(!shortcutsEnabled)}
         />
-
-        <h1 className={styles.visuallyHidden}>Card Duel</h1>
 
         <PlayerPanel
           key={`enemy-${state.gameId}`}
