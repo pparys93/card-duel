@@ -18,6 +18,7 @@ export type GameEvent =
   // one event per enemy turn: the state keeps the final slots, not the order of play
   | { type: "enemy-played"; cards: CardData[]; damage: number; playerHp: number }
   | { type: "enemy-passed" }
+  | { type: "selection-cleared" }
   | { type: "turn-started"; side: "player" | "enemy"; mana: number };
 
 // pure: reads only its arguments, so it can be tested without a browser
@@ -31,6 +32,11 @@ export function getGameEvents(previous: GameState, next: GameState): GameEvent[]
   const previousIds = new Set(previous.hand.map((card) => card.instanceId));
   for (const card of next.hand) {
     if (!previousIds.has(card.instanceId)) events.push({ type: "card-drawn", card, manaAfter: next.player.mana });
+  }
+
+  // a draw (the only step that grows the hand) drops a selection the player can no longer afford
+  if (previous.selectedInstanceId !== null && next.selectedInstanceId === null && next.hand.length > previous.hand.length) {
+    events.push({ type: "selection-cleared" });
   }
 
   // PLACE_CARD fills a player slot
@@ -108,6 +114,8 @@ export function formatGameEvent(event: GameEvent): string {
       return `Enemy played ${joinNames(event.cards)} for ${event.damage} damage. Your HP ${event.playerHp}.`;
     case "enemy-passed":
       return "Enemy played no cards.";
+    case "selection-cleared":
+      return "Selection cleared.";
     case "turn-started":
       return event.side === "player" ? `Your turn. You have ${event.mana} mana.` : "Enemy's turn.";
   }

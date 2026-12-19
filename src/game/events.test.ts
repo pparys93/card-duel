@@ -29,6 +29,26 @@ describe("getGameEvents", () => {
     });
   });
 
+  describe("a draw that clears the selection", () => {
+    it("reports the cleared selection after the drawn card, when the selected card became too expensive", () => {
+      mockRandom(0);
+      mockUuids();
+      const state = makeState({ hand: [attack], selectedInstanceId: "a", player: { hp: 20, mana: 2 } }); // the draw leaves 1, the card costs 2
+
+      const events = transition(state, { type: "DRAW_CARD" });
+
+      expect(events.map((event) => event.type)).toEqual(["card-drawn", "selection-cleared"]);
+    });
+
+    it("says nothing about a selection that is still affordable after the draw", () => {
+      mockRandom(0);
+      mockUuids();
+      const state = makeState({ hand: [attack], selectedInstanceId: "a" }); // the draw leaves 4, the card costs 2
+
+      expect(transition(state, { type: "DRAW_CARD" }).map((event) => event.type)).toEqual(["card-drawn"]);
+    });
+  });
+
   describe("playing a card (player)", () => {
     it("reports an attack with the damage it dealt and the enemy's HP afterwards", () => {
       const state = makeState({ hand: [attack], selectedInstanceId: "a" });
@@ -156,6 +176,12 @@ describe("getGameEvents", () => {
   });
 
   describe("turns changing hands", () => {
+    it("does not report a selection that ended with the turn", () => {
+      const state = makeState({ hand: [attack], selectedInstanceId: "a", enemyHasHadFirstTurn: true });
+
+      expect(transition(state, { type: "END_PLAYER_TURN" }).map((event) => event.type)).toEqual(["turn-started"]);
+    });
+
     it("announces the enemy's turn with the mana it will have, grown for this turn", () => {
       const state = makeState({ enemyHasHadFirstTurn: true, enemy: { hp: 20, mana: 5 } });
 
@@ -269,6 +295,7 @@ describe("formatGameEvent", () => {
       "Enemy played Fireball twice and Lightning for 16 damage. Your HP 4.",
     ],
     ["an enemy turn without cards", { type: "enemy-passed" }, "Enemy played no cards."],
+    ["a selection cleared by a draw", { type: "selection-cleared" }, "Selection cleared."],
     ["the player's turn", { type: "turn-started", side: "player", mana: 3 }, "Your turn. You have 3 mana."],
     ["the enemy's turn", { type: "turn-started", side: "enemy", mana: 5 }, "Enemy's turn."],
   ])("describes %s", (_label, event, sentence) => {
