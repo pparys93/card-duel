@@ -111,3 +111,8 @@ export function formatGameEvent(event: GameEvent): string {
       return event.side === "player" ? `Your turn. You have ${event.mana} mana.` : "Enemy's turn.";
   }
 }
+
+// a restart is not an event (getGameEvents returns [] for it), so its sentence is built here
+export function formatNewGame(mana: number): string {
+  return `New game. ${formatGameEvent({ type: "turn-started", side: "player", mana })}`;
+}

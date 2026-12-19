@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { formatGameEvent, getGameEvents } from "../game/events";
+import { formatGameEvent, formatNewGame, getGameEvents } from "../game/events";
 import type { GameState } from "../game/types";
 import { announce, clearAnnouncements } from "../utils/announcer";
 import { isScreenGuardActive } from "../utils/screenGuard";
@@ -16,6 +16,7 @@ export function useGameLog(state: GameState) {
     // RESTART_GAME replaces the whole state; the old game's log means nothing in the new one
     if (previous.gameId !== state.gameId) {
       clearAnnouncements();
+      if (!isScreenGuardActive()) announce(formatNewGame(state.player.mana));
       return;
     }
 

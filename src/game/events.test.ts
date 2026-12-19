@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { cards } from "../data/cards";
 import type { IconName } from "../data/icons";
-import { formatGameEvent, getGameEvents, type GameEvent } from "./events";
+import { formatGameEvent, formatNewGame, getGameEvents, type GameEvent } from "./events";
 import { gameReducer, type GameAction } from "./reducer";
 import type { GameState } from "./types";
 import { emptyBoard, makeHandCard, makeState, mockRandom, mockUuids, mulberry32 } from "../test/helpers";
@@ -264,5 +264,15 @@ describe("formatGameEvent", () => {
     ["the enemy's turn", { type: "turn-started", side: "enemy", mana: 5 }, "Enemy's turn."],
   ])("describes %s", (_label, event, sentence) => {
     expect(formatGameEvent(event)).toBe(sentence);
+  });
+});
+
+describe("formatNewGame", () => {
+  it("opens with the new game, then says whose turn it is and how much mana there is", () => {
+    expect(formatNewGame(1)).toBe("New game. Your turn. You have 1 mana.");
+  });
+
+  it("uses the mana it is given", () => {
+    expect(formatNewGame(3)).toBe("New game. Your turn. You have 3 mana.");
   });
 });
