@@ -191,8 +191,8 @@ describe("explainRejection agrees with the reducer on hand-built corner states",
   });
 });
 
-// the table above only checks explainRejection and random play rarely reaches a full board;
-// here the reducer judges the same states, so a guard removed on either side breaks a case
+// the corner states above are hand-built; here the same agreement is checked on states that 
+// seeded random play actually reaches, so a guard removed on either side breaks a case
 describe("explainRejection agrees with the reducer under seeded random play", () => {
   const GAMES = 100;
   const MAX_STEPS = 400;
