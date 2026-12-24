@@ -191,7 +191,7 @@ describe("getGameEvents", () => {
     });
 
     it("says the enemy played nothing when its board is empty as the turn ends", () => {
-      const state = makeState({ turn: "enemy", player: { hp: 20, mana: 3 } });
+      const state = makeState({ turn: "enemy", player: { hp: 20, mana: 3 }, enemy: { hp: 20, mana: 9 } });
 
       expect(transition(state, { type: "END_ENEMY_TURN" })).toEqual([
         { type: "enemy-passed" },
