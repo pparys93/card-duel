@@ -54,7 +54,7 @@ describe("explainRejection", () => {
     });
 
     it("says what the card costs and what the player has", () => {
-      expect(explainRejection(makeState({ hand: [pricey] }), select("pricey"))).toEqual({
+      expect(explainRejection(makeState({ hand: [pricey], enemy: { hp: 20, mana: 9 } }), select("pricey"))).toEqual({
         reason: "not-enough-mana-for-card",
         cardName: "Pricey",
         cost: 6,
