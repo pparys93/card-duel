@@ -298,6 +298,20 @@ describe("PLACE_CARD", () => {
     expect(place(state, 0).player.mana).toBe(0);
   });
 
+  it("keeps the cards already on the board when another one is placed", () => {
+    const board = emptyBoard();
+    board[0] = cards[0];
+    board[3] = cards[1];
+    const state = withSelected(cheapAttack, { playerBoard: board });
+
+    const next = place(state, 1);
+
+    expect(next.playerBoard[0]).toBe(cards[0]);
+    expect(next.playerBoard[1]?.id).toBe(cheapAttack.id);
+    expect(next.playerBoard[3]).toBe(cards[1]);
+    expect(next.playerBoard.filter(Boolean)).toHaveLength(3);
+  });
+
   describe("rejections", () => {
     const occupiedBoard = emptyBoard();
     occupiedBoard[1] = cheapestAttack;
