@@ -184,8 +184,8 @@ function App() {
           canEndTurn={state.turn === "player"}
           soundMuted={soundMuted}
           shortcutsEnabled={shortcutsEnabled}
-          onDrawCard={() => dispatchPlayer({ type: "DRAW_CARD" })}
-          onEndTurn={() => dispatchPlayer({ type: "END_PLAYER_TURN" })}
+          onDrawCard={() => dispatchPlayer({ type: "DRAW_CARD" }) === null}
+          onEndTurn={() => dispatchPlayer({ type: "END_PLAYER_TURN" }) === null}
           onToggleSound={toggleSoundMuted}
         />
 
