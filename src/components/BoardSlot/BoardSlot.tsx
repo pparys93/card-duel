@@ -45,7 +45,7 @@ function BoardSlot({ variant, label, card, index, highlighted = false, onPlace }
         if (onPlace?.() === false) shake();
       }}
       onAnimationEnd={onAnimationEnd}
-      disabled={Boolean(card)}
+      aria-disabled={card ? true : undefined}
       data-slot-index={index}
       data-drop-target={card ? undefined : "true"}
     >

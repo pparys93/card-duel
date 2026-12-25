@@ -53,7 +53,7 @@ function GameControls({
         type="button"
         className={`${styles.button} ${styles.draw}`}
         onClick={onDrawCard}
-        disabled={!canDraw}
+        aria-disabled={!canDraw || undefined}
         aria-label={`Draw Card, costs ${drawCost} mana`}
         aria-keyshortcuts={shortcutsEnabled ? "D" : undefined}
       >
@@ -67,7 +67,7 @@ function GameControls({
         type="button"
         className={`${styles.button} ${styles.endTurn}`}
         onClick={onEndTurn}
-        disabled={!canEndTurn}
+        aria-disabled={!canEndTurn || undefined}
         aria-keyshortcuts={shortcutsEnabled ? "E" : undefined}
       >
         End Turn

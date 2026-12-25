@@ -106,7 +106,7 @@
   box-shadow: var(--shadow-box-btn-end-turn);
 }
 
-.endTurn:active:not(:disabled) {
+.endTurn:active:not([aria-disabled="true"]) {
   filter: brightness(0.96);
   transform: translateY(0);
 }
@@ -118,7 +118,7 @@
   box-shadow: var(--shadow-box-btn-draw);
 }
 
-.draw:active:not(:disabled) {
+.draw:active:not([aria-disabled="true"]) {
   filter: brightness(0.96);
   transform: translateY(0);
 }
@@ -128,12 +128,12 @@
     opacity: 1;
   }
 
-  .endTurn:hover:not(:disabled) {
+  .endTurn:hover:not([aria-disabled="true"]) {
     transform: translateY(-2px);
     box-shadow: var(--shadow-box-btn-end-turn-hover);
   }
 
-  .draw:hover:not(:disabled) {
+  .draw:hover:not([aria-disabled="true"]) {
     background: var(--color-bg-btn-draw-hover);
     transform: translateY(-2px);
     box-shadow: var(--shadow-box-btn-draw-hover);
