@@ -1,4 +1,5 @@
 import { DRAW_COST, MAX_HAND_SIZE } from "./constants";
+import { DRAW_BUTTON_TARGET, END_TURN_BUTTON_TARGET } from "../utils/shakeRequests";
 import { allPlayerSlotsFull, canDrawCard, type GameAction } from "./reducer";
 import type { GameState } from "./types";
 
@@ -102,6 +103,21 @@ export function explainRejection(state: GameState, action: GameAction): Rejectio
 // still come first: on the enemy's turn the answer is "not your turn", not "no card"
 export function explainMissingCard(state: GameState): Rejection {
   return blockedByTurn(state) ?? { reason: "no-card-at-position" };
+}
+
+// the element a rejected action should shake when nobody clicked it (a keyboard shortcut); null when the
+// action has no element of its own (S plays "the first free slot", Esc clears the selection)
+export function getRejectionTarget(action: GameAction): string | null {
+  switch (action.type) {
+    case "SELECT_CARD":
+      return action.instanceId;
+    case "DRAW_CARD":
+      return DRAW_BUTTON_TARGET;
+    case "END_PLAYER_TURN":
+      return END_TURN_BUTTON_TARGET;
+    default:
+      return null;
+  }
 }
 
 export function formatRejection(rejection: Rejection): string {

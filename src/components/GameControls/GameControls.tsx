@@ -1,6 +1,7 @@
 import styles from "./GameControls.module.css";
 import KeyHint from "../KeyHint/KeyHint";
 import { useShake } from "../../hooks/useShake";
+import { DRAW_BUTTON_TARGET, END_TURN_BUTTON_TARGET } from "../../utils/shakeRequests";
 
 interface GameControlsProps {
   drawCost: number;
@@ -24,8 +25,8 @@ function GameControls({
   onEndTurn,
   onToggleSound,
 }: GameControlsProps) {
-  const drawShake = useShake();
-  const endTurnShake = useShake();
+  const drawShake = useShake(DRAW_BUTTON_TARGET);
+  const endTurnShake = useShake(END_TURN_BUTTON_TARGET);
 
   return (
     <div className={styles.controls} role="group" aria-label="Game controls">

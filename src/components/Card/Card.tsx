@@ -24,6 +24,8 @@ interface CardProps {
   canPlace?: boolean;
   handPosition?: number; // 1-based position in the hand; the same number selects the card from the keyboard
   // returns false when the game turned the action down, which makes the card shake
+  // what a keyboard shortcut asks to shake: the card's instanceId
+  shakeTarget?: string;
   onSelect?: () => boolean | undefined;
   onDrop?: (slotIndex: number) => void;
   onDropMissed?: () => void;
@@ -36,6 +38,7 @@ function Card({
   affordable = true,
   canPlace = true,
   handPosition,
+  shakeTarget,
   onSelect,
   onDrop,
   onDropMissed,
@@ -51,7 +54,7 @@ function Card({
     dropTarget: null as HTMLElement | null,
   });
   const [isDragging, setIsDragging] = useState(false);
-  const { shaking, shake, onAnimationEnd } = useShake();
+  const { shaking, shake, onAnimationEnd } = useShake(shakeTarget);
 
   const endDrag = () => {
     cardRef.current?.style.removeProperty("transform");

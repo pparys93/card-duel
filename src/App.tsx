@@ -1,6 +1,12 @@
 import { useEffect, useEffectEvent, useReducer, useRef, useState, useSyncExternalStore } from "react";
 import { gameReducer, canDrawCard, allPlayerSlotsFull, type GameAction } from "./game/reducer";
-import { explainMissingCard, explainRejection, formatRejection, type Rejection } from "./game/rejection";
+import {
+  explainMissingCard,
+  explainRejection,
+  formatRejection,
+  getRejectionTarget,
+  type Rejection,
+} from "./game/rejection";
 import type { MissingCardCommand } from "./game/shortcuts";
 import { getShortcutConfirmation } from "./game/confirmations";
 import { formatNewGame } from "./game/events";
@@ -17,6 +23,7 @@ import {
   subscribeToSoundMuted,
 } from "./utils/sounds";
 import { announce } from "./utils/announcer";
+import { requestShake } from "./utils/shakeRequests";
 import { isScreenGuardActive } from "./utils/screenGuard";
 import {
   isShortcutsEnabled,
@@ -92,7 +99,12 @@ function App() {
       reportRejection(explainMissingCard(state));
       return;
     }
-    if (dispatchPlayer(command) !== null) return;
+    if (dispatchPlayer(command) !== null) {
+      // nobody clicked anything, so the element the action was meant for is asked to shake
+      const target = getRejectionTarget(command);
+      if (target !== null) requestShake(target);
+      return;
+    }
     const confirmation = getShortcutConfirmation(command, state);
     if (confirmation) say(confirmation);
   };

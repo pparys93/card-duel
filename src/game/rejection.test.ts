@@ -4,7 +4,14 @@ import { deepFreeze } from "../utils/deepFreeze";
 import { BOARD_SIZE, DRAW_COST, MAX_HAND_SIZE } from "./constants";
 import { createInitialState } from "./initialState";
 import { gameReducer, type GameAction } from "./reducer";
-import { explainMissingCard, explainRejection, formatRejection, type Rejection } from "./rejection";
+import {
+  explainMissingCard,
+  explainRejection,
+  formatRejection,
+  getRejectionTarget,
+  type Rejection,
+} from "./rejection";
+import { DRAW_BUTTON_TARGET, END_TURN_BUTTON_TARGET } from "../utils/shakeRequests";
 import type { GameState } from "./types";
 import { emptyBoard, makeHandCard, makeState, mulberry32 } from "../test/helpers";
 
@@ -308,6 +315,29 @@ describe("explainMissingCard", () => {
   it("lets a finished game come before the enemy's turn", () => {
     const state = makeState({ gameEnded: true, winner: "enemy", turn: "enemy" });
     expect(explainMissingCard(state)).toEqual({ reason: "game-over" });
+  });
+});
+
+// which element a rejected keyboard shortcut shakes (a click shakes its own element)
+describe("getRejectionTarget", () => {
+  it("points a card selection at that card", () => {
+    expect(getRejectionTarget(select("cheap"))).toBe("cheap");
+  });
+
+  it("points Draw and End Turn at their own buttons", () => {
+    expect(getRejectionTarget({ type: "DRAW_CARD" })).toBe(DRAW_BUTTON_TARGET);
+    expect(getRejectionTarget({ type: "END_PLAYER_TURN" })).toBe(END_TURN_BUTTON_TARGET);
+  });
+
+  // S plays "the first free slot", which the player did not point at; Esc has nothing to shake
+  it.each<GameAction>([
+    place(0),
+    { type: "DESELECT_CARD" },
+    { type: "PLAY_ENEMY_TURN" },
+    { type: "END_ENEMY_TURN" },
+    { type: "RESTART_GAME" },
+  ])("has no element for $type", (action) => {
+    expect(getRejectionTarget(action)).toBeNull();
   });
 });
 

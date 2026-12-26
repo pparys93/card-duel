@@ -37,6 +37,7 @@ function Hand({
           affordable={card.mana <= playerMana}
           canPlace={canPlace}
           handPosition={shortcutsEnabled ? index + 1 : undefined}
+          shakeTarget={card.instanceId}
           onSelect={() => onSelectCard?.(card.instanceId)}
           onDrop={onDropCard}
           onDropMissed={onDropMissed}
