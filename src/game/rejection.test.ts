@@ -4,7 +4,7 @@ import { deepFreeze } from "../utils/deepFreeze";
 import { BOARD_SIZE, DRAW_COST, MAX_HAND_SIZE } from "./constants";
 import { createInitialState } from "./initialState";
 import { gameReducer, type GameAction } from "./reducer";
-import { explainRejection, formatRejection, type Rejection } from "./rejection";
+import { explainMissingCard, explainRejection, formatRejection, type Rejection } from "./rejection";
 import type { GameState } from "./types";
 import { emptyBoard, makeHandCard, makeState, mulberry32 } from "../test/helpers";
 
@@ -295,6 +295,22 @@ describe("explainRejection agrees with the reducer under seeded random play", ()
   });
 });
 
+// a number key with no card behind it never reaches the reducer, so explainRejection is not involved
+describe("explainMissingCard", () => {
+  it("reports the missing card on the player's turn", () => {
+    expect(explainMissingCard(makeState())).toEqual({ reason: "no-card-at-position" });
+  });
+
+  it("lets the enemy's turn come first", () => {
+    expect(explainMissingCard(makeState({ turn: "enemy" }))).toEqual({ reason: "not-your-turn" });
+  });
+
+  it("lets a finished game come before the enemy's turn", () => {
+    const state = makeState({ gameEnded: true, winner: "enemy", turn: "enemy" });
+    expect(explainMissingCard(state)).toEqual({ reason: "game-over" });
+  });
+});
+
 describe("formatRejection", () => {
   it.each<[string, Rejection, string]>([
     ["the game being over", { reason: "game-over" }, "The game is over."],
@@ -316,6 +332,7 @@ describe("formatRejection", () => {
     ["an occupied slot", { reason: "slot-occupied" }, "That slot is taken."],
     ["an unreachable case", { reason: "unavailable" }, "That action isn't allowed."],
     ["a drop away from a free slot", { reason: "drop-missed" }, "Drop the card on a free slot."],
+    ["a number key with no card behind it", { reason: "no-card-at-position" }, "There is no card in that position."],
   ])("describes %s", (_label, rejection, sentence) => {
     expect(formatRejection(rejection)).toBe(sentence);
   });

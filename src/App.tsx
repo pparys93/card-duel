@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent, useReducer, useRef, useState, useSyncExternalStore } from "react";
 import { gameReducer, canDrawCard, allPlayerSlotsFull, type GameAction } from "./game/reducer";
-import { explainRejection, formatRejection, type Rejection } from "./game/rejection";
+import { explainMissingCard, explainRejection, formatRejection, type Rejection } from "./game/rejection";
+import type { MissingCardCommand } from "./game/shortcuts";
 import { getShortcutConfirmation } from "./game/confirmations";
 import { formatNewGame } from "./game/events";
 import { createInitialState } from "./game/initialState";
@@ -85,9 +86,14 @@ function App() {
     return rejection;
   };
 
-  const dispatchShortcut = (action: GameAction) => {
-    if (dispatchPlayer(action) !== null) return;
-    const confirmation = getShortcutConfirmation(action, state);
+  const dispatchShortcut = (command: GameAction | MissingCardCommand) => {
+    // a number key with no card behind it has no action for the reducer, but the player still hears why
+    if (command.type === "NO_CARD_AT_POSITION") {
+      reportRejection(explainMissingCard(state));
+      return;
+    }
+    if (dispatchPlayer(command) !== null) return;
+    const confirmation = getShortcutConfirmation(command, state);
     if (confirmation) say(confirmation);
   };
 

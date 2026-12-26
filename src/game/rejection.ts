@@ -18,7 +18,10 @@ export type Rejection =
   | { reason: "unavailable" }
   // not a rule of the game (explainRejection never returns it); the UI reports it when a dragged
   // card is dropped away from a free slot
-  | { reason: "drop-missed" };
+  | { reason: "drop-missed" }
+  // like drop-missed, not returned by explainRejection: a number key that has no card behind it
+  // (explainMissingCard reports it)
+  | { reason: "no-card-at-position" };
 
 // checked first for every action, since nothing else matters when the player can't act
 function blockedByTurn(state: GameState): Rejection | null {
@@ -95,6 +98,12 @@ export function explainRejection(state: GameState, action: GameAction): Rejectio
   }
 }
 
+// a number key with no card behind it has no action for the reducer to judge, but the turn rules
+// still come first: on the enemy's turn the answer is "not your turn", not "no card"
+export function explainMissingCard(state: GameState): Rejection {
+  return blockedByTurn(state) ?? { reason: "no-card-at-position" };
+}
+
 export function formatRejection(rejection: Rejection): string {
   switch (rejection.reason) {
     case "game-over":
@@ -119,5 +128,7 @@ export function formatRejection(rejection: Rejection): string {
       return "That action isn't allowed.";
     case "drop-missed":
       return "Drop the card on a free slot.";
+    case "no-card-at-position":
+      return "There is no card in that position.";
   }
 }
