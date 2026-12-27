@@ -22,6 +22,7 @@ function RulesOverlay({ visible, onBeginDuel }: RulesOverlayProps) {
   return (
     <div
       className={overlayClassName}
+      inert={!visible}
       role="dialog"
       aria-modal="true"
       aria-labelledby="rules-overlay-title"

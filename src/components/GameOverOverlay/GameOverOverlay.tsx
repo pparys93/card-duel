@@ -37,6 +37,7 @@ function GameOverOverlay({ visible, outcome, onPlayAgain }: GameOverOverlayProps
   return (
     <div
       className={overlayClassName}
+      inert={!visible}
       role="alertdialog"
       aria-modal="true"
       aria-labelledby="game-over-title"
