@@ -211,7 +211,11 @@ function App() {
           variant="player"
           slots={state.playerBoard}
           highlightEmptySlots={state.selectedInstanceId !== null}
-          onPlaceCard={(slotIndex) => dispatchPlayer({ type: "PLACE_CARD", slotIndex }) === null}
+          onPlaceCard={(slotIndex) => {
+            // with nothing selected, pressing a played card asks for nothing, so there is nothing to answer
+            if (state.selectedInstanceId === null && state.playerBoard[slotIndex] !== undefined) return undefined;
+            return dispatchPlayer({ type: "PLACE_CARD", slotIndex }) === null;
+          }}
         />
 
         <Hand

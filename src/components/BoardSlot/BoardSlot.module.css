@@ -50,6 +50,10 @@
 
   border-style: solid;
   cursor: default;
+}
+
+/* the enemy board takes no input; an occupied player slot still has to receive the press */
+.inactive.occupied {
   pointer-events: none;
 }
 
@@ -87,7 +91,7 @@
 }
 
 @media (hover: hover) {
-  .slot:not(.inactive):hover {
+  .slot:not(.inactive):not(.occupied):hover {
     transform: translateY(-4px);
     background-color: var(--color-bg-slot-hover);
     border-color: var(--color-border-slot-hover);
