@@ -137,6 +137,15 @@ describe("getGameEvents", () => {
       ]);
     });
 
+    it("reports a single enemy card", () => {
+      mockRandom(0.9, 0, 0, 0); // ensnare -> slot 0; the second pick costs more than the 0 mana left
+      const state = enemyTurn({ enemy: { hp: 20, mana: 1 } });
+
+      expect(transition(state, { type: "PLAY_ENEMY_TURN" })).toEqual([
+        { type: "enemy-played", cards: [card("ensnare")], damage: 3, playerHp: 17 },
+      ]);
+    });
+
     it("lists the cards in slot order, not in the order they were played", () => {
       mockRandom(0.9, 0, 0.99, 0.5, 0); // ensnare -> slot 3 (first), lightning -> slot 0 (second)
 
