@@ -1,6 +1,7 @@
 import type { CardData } from "../../types/card";
 import { useShake } from "../../hooks/useShake";
 import BoardCard from "../BoardCard/BoardCard";
+import { ignoreHeldEnter } from "../../utils/ignoreHeldEnter";
 import styles from "./BoardSlot.module.css";
 
 interface BoardSlotProps {
@@ -45,6 +46,7 @@ function BoardSlot({ variant, label, card, index, highlighted = false, onPlace }
         if (onPlace?.() === false) shake();
       }}
       onAnimationEnd={onAnimationEnd}
+      onKeyDown={ignoreHeldEnter}
       aria-disabled={card ? true : undefined}
       data-slot-index={index}
       data-drop-target={card ? undefined : "true"}

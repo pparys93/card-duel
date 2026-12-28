@@ -1,5 +1,6 @@
 import styles from "./GameControls.module.css";
 import KeyHint from "../KeyHint/KeyHint";
+import { ignoreHeldEnter } from "../../utils/ignoreHeldEnter";
 import { useShake } from "../../hooks/useShake";
 import { DRAW_BUTTON_TARGET, END_TURN_BUTTON_TARGET } from "../../utils/shakeRequests";
 
@@ -62,6 +63,7 @@ function GameControls({
           if (onDrawCard?.() === false) drawShake.shake();
         }}
         onAnimationEnd={drawShake.onAnimationEnd}
+        onKeyDown={ignoreHeldEnter}
         aria-disabled={!canDraw || undefined}
         aria-label={`Draw Card, costs ${drawCost} mana`}
         aria-keyshortcuts={shortcutsEnabled ? "D" : undefined}
@@ -79,6 +81,7 @@ function GameControls({
           if (onEndTurn?.() === false) endTurnShake.shake();
         }}
         onAnimationEnd={endTurnShake.onAnimationEnd}
+        onKeyDown={ignoreHeldEnter}
         aria-disabled={!canEndTurn || undefined}
         aria-keyshortcuts={shortcutsEnabled ? "E" : undefined}
       >
