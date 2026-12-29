@@ -29,6 +29,16 @@ describe("getGameEvents", () => {
     });
   });
 
+  describe("drawing a second copy", () => {
+    it("reports the drawn card when the hand already holds the same card", () => {
+      mockRandom(0); // pickRandom(cards) -> Ensnare, which the hand already holds
+      mockUuids();
+      const state = makeState({ hand: [makeHandCard("a", { id: "ensnare" })] });
+
+      expect(transition(state, { type: "DRAW_CARD" }).map((event) => event.type)).toEqual(["card-drawn"]);
+    });
+  });
+
   describe("a draw that clears the selection", () => {
     it("reports the cleared selection after the drawn card, when the selected card became too expensive", () => {
       mockRandom(0);

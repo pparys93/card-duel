@@ -236,6 +236,13 @@ describe("PLACE_CARD", () => {
   const withSelected = (card: ReturnType<typeof makeHandCard>, overrides: Partial<GameState> = {}) =>
     makeState({ hand: [card, healCard], selectedInstanceId: card.instanceId, ...overrides });
 
+  it("removes only the played copy when the hand holds the same card twice", () => {
+    const hand = [makeHandCard("first"), makeHandCard("second")];
+    const state = makeState({ hand, selectedInstanceId: "second" });
+
+    expect(place(state, 0).hand.map((card) => card.instanceId)).toEqual(["first"]);
+  });
+
   describe("attack card", () => {
     it("damages the enemy, spends mana, fills the slot, removes the card from hand and clears the selection", () => {
       const state = withSelected(cheapAttack, { player: { hp: 12, mana: 5 } });
