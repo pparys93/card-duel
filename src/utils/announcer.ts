@@ -42,3 +42,8 @@ export function subscribeToAnnouncements(listener: () => void): () => void {
     listeners.delete(listener);
   };
 }
+
+// NVDA can lose a sentence that arrives together with a focus change, so it is added in a later task
+export function announceAfterFocus(text: string): void {
+  setTimeout(() => announce(text), 0);
+}

@@ -22,7 +22,7 @@ import {
   toggleSoundMuted,
   subscribeToSoundMuted,
 } from "./utils/sounds";
-import { announce } from "./utils/announcer";
+import { announce, announceAfterFocus } from "./utils/announcer";
 import { requestShake } from "./utils/shakeRequests";
 import { isScreenGuardActive } from "./utils/screenGuard";
 import {
@@ -119,7 +119,9 @@ function App() {
   }, [overlayOpen]);
 
   // the first game is announced when the rules close (restarts are announced in useGameLog)
-  const announceFirstGame = useEffectEvent(() => say(formatNewGame(state.player.mana)));
+  const announceFirstGame = useEffectEvent(() => {
+    if (!isScreenGuardActive()) announceAfterFocus(formatNewGame(state.player.mana));
+  });
   const rulesWereVisibleRef = useRef(rulesVisible);
   useEffect(() => {
     if (rulesWereVisibleRef.current && !rulesVisible) announceFirstGame();

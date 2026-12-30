@@ -1,10 +1,14 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 // the module keeps its list at module level, so every test loads a fresh copy
 async function load() {
   vi.resetModules();
   return import("./announcer");
 }
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 describe("announcer", () => {
   it("starts empty", async () => {
@@ -130,5 +134,19 @@ describe("announcer", () => {
     announce("two");
 
     expect(getAnnouncements()[0].id).not.toBe(firstId);
+  });
+});
+
+// a sentence that goes with a focus change must not land in the same task as the focus change
+describe("announceAfterFocus", () => {
+  it("announces in a later task, not at once", async () => {
+    vi.useFakeTimers();
+    const { announceAfterFocus, getAnnouncements } = await load();
+
+    announceAfterFocus("New game.");
+    expect(getAnnouncements()).toEqual([]);
+    vi.runAllTimers();
+
+    expect(getAnnouncements().map((entry) => entry.text)).toEqual(["New game."]);
   });
 });
