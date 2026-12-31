@@ -1,7 +1,10 @@
 import { useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import type { CSSProperties, KeyboardEvent, PointerEvent } from "react";
 import type { CardData } from "../../types/card";
+import { useShake } from "../../hooks/useShake";
 import { playSound } from "../../utils/sounds";
+import { describeCard } from "../../utils/describeCard";
 import CardManaBadge from "../CardManaBadge/CardManaBadge";
 import CardArt from "../CardArt/CardArt";
 import CardContent from "../CardContent/CardContent";
@@ -20,8 +23,12 @@ interface CardProps {
   affordable?: boolean;
   canPlace?: boolean;
   handPosition?: number; // 1-based position in the hand; the same number selects the card from the keyboard
-  onSelect?: () => void;
+  // returns false when the game turned the action down, which makes the card shake
+  // what a keyboard shortcut asks to shake: the card's instanceId
+  shakeTarget?: string;
+  onSelect?: () => boolean | undefined;
   onDrop?: (slotIndex: number) => void;
+  onDropMissed?: () => void;
   style?: CSSProperties;
 }
 
@@ -31,8 +38,10 @@ function Card({
   affordable = true,
   canPlace = true,
   handPosition,
+  shakeTarget,
   onSelect,
   onDrop,
+  onDropMissed,
   style,
 }: CardProps) {
   const cardRef = useRef<HTMLDivElement>(null);
@@ -45,6 +54,7 @@ function Card({
     dropTarget: null as HTMLElement | null,
   });
   const [isDragging, setIsDragging] = useState(false);
+  const { shaking, shake, onAnimationEnd } = useShake(shakeTarget);
 
   const endDrag = () => {
     cardRef.current?.style.removeProperty("transform");
@@ -78,8 +88,9 @@ function Card({
 
       state.dragging = true;
       setIsDragging(true);
-      // SELECT_CARD toggles, so calling it on a selected card would deselect it and block the drop
-      if (!selected) onSelect?.();
+      // SELECT_CARD toggles, so calling it on a selected card would deselect it and block the drop;
+      // flushed at once, because a quick flick can drop before React has rendered the selection
+      if (!selected) flushSync(() => onSelect?.());
     }
 
     if (cardRef.current) {
@@ -117,7 +128,15 @@ function Card({
     const slotIndex = dropTarget?.dataset.slotIndex;
     if (slotIndex !== undefined) {
       onDrop?.(Number(slotIndex));
+    } else {
+      // not over a free slot; an occupied slot is no drop target either
+      onDropMissed?.();
+      shake();
     }
+  };
+
+  const select = () => {
+    if (onSelect?.() === false) shake();
   };
 
   const handleClick = () => {
@@ -125,13 +144,13 @@ function Card({
       suppressClickRef.current = false;
       return;
     }
-    onSelect?.();
+    select();
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     if (event.key === "Enter" || event.key === " ") {
       event.preventDefault(); // also stops a repeated Space from scrolling the page
-      if (!event.repeat) onSelect?.();
+      if (!event.repeat) select();
     }
   };
 
@@ -140,6 +159,7 @@ function Card({
     selected && styles.selected,
     !affordable && styles.unaffordable,
     isDragging && styles.dragging,
+    shaking && styles.shake,
   ]
     .filter(Boolean)
     .join(" ");
@@ -155,7 +175,7 @@ function Card({
       style={style}
       tabIndex={0}
       role="button"
-      aria-label={`${card.name}, ${card.mana} mana, ${card.type === "attack" ? "Attack" : "Heal"} ${card.stat}${affordable ? "" : ", not enough mana to play"}`}
+      aria-label={`${describeCard(card)}${affordable ? "" : ", not enough mana to play"}`}
       aria-pressed={selected}
       aria-disabled={!affordable || undefined}
       aria-keyshortcuts={handPosition === undefined ? undefined : String(handPosition)}
@@ -166,6 +186,7 @@ function Card({
       onPointerUp={handlePointerUp}
       onPointerCancel={endDrag}
       onPointerEnter={handlePointerEnter}
+      onAnimationEnd={onAnimationEnd}
     >
       <CardManaBadge mana={card.mana} />
       <CardArt icon={card.id} />

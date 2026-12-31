@@ -2,8 +2,13 @@ import { MAX_HAND_SIZE } from "./constants";
 import type { GameAction } from "./reducer";
 import type { GameState } from "./types";
 
-// the one command that is not a game action: it changes a UI preference, not the game state
-export type ShortcutCommand = GameAction | { type: "TOGGLE_SOUND" };
+// a number key with no card behind it: not a game action, but the player is told instead of hearing silence
+export interface MissingCardCommand {
+  type: "NO_CARD_AT_POSITION";
+}
+
+// TOGGLE_SOUND is the one command that is not a game action: it changes a UI preference, not the game state
+export type ShortcutCommand = GameAction | { type: "TOGGLE_SOUND" } | MissingCardCommand;
 
 // the slice of KeyboardEvent this mapping needs, so tests can pass plain objects (no DOM)
 export interface ShortcutKeyEvent {
@@ -27,7 +32,8 @@ function getLetter(event: ShortcutKeyEvent): string | null {
   return physical ? physical[1].toLowerCase() : null;
 }
 
-// returns the action a click would send; the rules (turn, mana, game over) stay in the reducer
+// returns the action a click would send; the rules (turn, mana, game over) stay in the reducer;
+// null only for a key that is not a shortcut: a number key with no card behind it says so
 export function getShortcutCommand(
   event: ShortcutKeyEvent,
   state: GameState,
@@ -38,16 +44,20 @@ export function getShortcutCommand(
   const handIndex = HAND_KEY_CODES.indexOf(event.code);
   if (handIndex !== -1) {
     const card = state.hand[handIndex];
-    return card ? { type: "SELECT_CARD", instanceId: card.instanceId } : null;
+    return card
+      ? { type: "SELECT_CARD", instanceId: card.instanceId }
+      : { type: "NO_CARD_AT_POSITION" };
   }
 
   if (event.code === "Escape") return { type: "DESELECT_CARD" };
 
   switch (getLetter(event)) {
     case "s": {
-      // slots are interchangeable for the rules, so "the first free slot" loses nothing
-      const slotIndex = state.playerBoard.findIndex((slot) => slot === undefined);
-      return slotIndex === -1 ? null : { type: "PLACE_CARD", slotIndex };
+      // slots are interchangeable for the rules, so "the first free slot" loses nothing; on a full board
+      // nothing can be selected (placing the last card clears the selection), so slot 0 only gives the
+      // action a valid shape and the reducer's usual answer applies: "select a card first"
+      const freeSlot = state.playerBoard.findIndex((slot) => slot === undefined);
+      return { type: "PLACE_CARD", slotIndex: Math.max(freeSlot, 0) };
     }
     case "d":
       return { type: "DRAW_CARD" };

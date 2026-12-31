@@ -1,8 +1,19 @@
-import { useEffect, useReducer, useState, useSyncExternalStore } from "react";
-import { gameReducer, canDrawCard, allPlayerSlotsFull } from "./game/reducer";
+import { useEffect, useEffectEvent, useReducer, useRef, useState, useSyncExternalStore } from "react";
+import { gameReducer, canDrawCard, allPlayerSlotsFull, type GameAction } from "./game/reducer";
+import {
+  explainMissingCard,
+  explainRejection,
+  formatRejection,
+  getRejectionTarget,
+  type Rejection,
+} from "./game/rejection";
+import type { MissingCardCommand } from "./game/shortcuts";
+import { getShortcutConfirmation } from "./game/confirmations";
+import { formatNewGame } from "./game/events";
 import { createInitialState } from "./game/initialState";
 import { DRAW_COST } from "./game/constants";
 import { useSoundEffects } from "./hooks/useSoundEffects";
+import { useGameLog } from "./hooks/useGameLog";
 import { useKeyboardShortcuts } from "./hooks/useKeyboardShortcuts";
 import { useInputMode } from "./hooks/useInputMode";
 import {
@@ -11,6 +22,9 @@ import {
   toggleSoundMuted,
   subscribeToSoundMuted,
 } from "./utils/sounds";
+import { announce, announceAfterFocus } from "./utils/announcer";
+import { requestShake } from "./utils/shakeRequests";
+import { isScreenGuardActive } from "./utils/screenGuard";
 import {
   isShortcutsEnabled,
   setShortcutsEnabled,
@@ -24,6 +38,10 @@ import Board from "./components/Board/Board";
 import GameControls from "./components/GameControls/GameControls";
 import Hand from "./components/Hand/Hand";
 import ShortcutsToggle from "./components/ShortcutsToggle/ShortcutsToggle";
+import Announcer from "./components/Announcer/Announcer";
+import FeedbackMessage, {
+  type FeedbackMessageData,
+} from "./components/FeedbackMessage/FeedbackMessage";
 import styles from "./App.module.css";
 
 const RULES_SEEN_KEY = "cardDuelRulesSeen";
@@ -47,12 +65,73 @@ function markRulesSeen(): void {
 
 function App() {
   const [rulesVisible, setRulesVisible] = useState(() => !hasSeenRules());
+  const [feedback, setFeedback] = useState<FeedbackMessageData | null>(null);
   const [state, dispatch] = useReducer(gameReducer, undefined, createInitialState);
   const overlayOpen = rulesVisible || state.gameEnded;
   const shortcutsEnabled = useSyncExternalStore(subscribeToShortcutsEnabled, isShortcutsEnabled);
+
+  // silent while the screen guard covers the board, like the game log and the sounds;
+  // keyboard focus still reaches the cards under it, so rejected actions can come from there
+  const say = (text: string) => {
+    if (!isScreenGuardActive()) announce(text);
+  };
+
+  const reportRejection = (rejection: Rejection) => {
+    if (isScreenGuardActive()) return;
+    const text = formatRejection(rejection);
+    announce(text);
+    setFeedback((current) => ({ id: (current?.id ?? 0) + 1, text }));
+    playSound("actionRejected");
+  };
+
+  // the one door for the player's actions; says why one is turned down, then sends it anyway so
+  // the reducer alone decides; a mismatch can cost a wrong message but never block a legal move
+  const dispatchPlayer = (action: GameAction) => {
+    const rejection = explainRejection(state, action);
+    if (rejection) reportRejection(rejection);
+    dispatch(action);
+    return rejection;
+  };
+
+  const dispatchShortcut = (command: GameAction | MissingCardCommand) => {
+    // a number key with no card behind it has no action for the reducer, but the player still hears why
+    if (command.type === "NO_CARD_AT_POSITION") {
+      reportRejection(explainMissingCard(state));
+      return;
+    }
+    if (dispatchPlayer(command) !== null) {
+      // nobody clicked anything, so the element the action was meant for is asked to shake
+      const target = getRejectionTarget(command);
+      if (target !== null) requestShake(target);
+      return;
+    }
+    const confirmation = getShortcutConfirmation(command, state);
+    if (confirmation) say(confirmation);
+  };
+
+  // a closing overlay takes its focused button with it and NVDA then reads the whole page; focusing the
+  // title avoids that. Keep above useGameLog: focus first, then the new-game sentence
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const overlayWasOpenRef = useRef(overlayOpen);
+  useEffect(() => {
+    if (overlayWasOpenRef.current && !overlayOpen) titleRef.current?.focus({ preventScroll: true });
+    overlayWasOpenRef.current = overlayOpen;
+  }, [overlayOpen]);
+
+  // the first game is announced when the rules close (restarts are announced in useGameLog)
+  const announceFirstGame = useEffectEvent(() => {
+    if (!isScreenGuardActive()) announceAfterFocus(formatNewGame(state.player.mana));
+  });
+  const rulesWereVisibleRef = useRef(rulesVisible);
+  useEffect(() => {
+    if (rulesWereVisibleRef.current && !rulesVisible) announceFirstGame();
+    rulesWereVisibleRef.current = rulesVisible;
+  }, [rulesVisible]);
+
   useSoundEffects(state);
+  useGameLog(state);
   // inert doesn't block a document listener, so pause the shortcuts while an overlay covers the board
-  useKeyboardShortcuts(state, dispatch, !overlayOpen && shortcutsEnabled);
+  useKeyboardShortcuts(state, dispatchShortcut, !overlayOpen && shortcutsEnabled);
   useInputMode();
 
   const soundMuted = useSyncExternalStore(subscribeToSoundMuted, isSoundMuted);
@@ -89,6 +168,7 @@ function App() {
     <>
       <RulesOverlay visible={rulesVisible} onBeginDuel={handleBeginDuel} />
       <ScreenGuard />
+      <Announcer />
       <GameOverOverlay
         visible={state.gameEnded}
         outcome={outcome}
@@ -96,12 +176,14 @@ function App() {
       />
 
       <main className={styles.game} inert={overlayOpen}>
+        <h1 ref={titleRef} tabIndex={-1} className={styles.visuallyHidden}>
+          Card Duel
+        </h1>
+
         <ShortcutsToggle
           enabled={shortcutsEnabled}
           onToggle={() => setShortcutsEnabled(!shortcutsEnabled)}
         />
-
-        <h1 className={styles.visuallyHidden}>Card Duel</h1>
 
         <PlayerPanel
           key={`enemy-${state.gameId}`}
@@ -114,6 +196,7 @@ function App() {
         />
 
         <Board variant="enemy" slots={state.enemyBoard} />
+        <FeedbackMessage message={feedback} />
 
         <GameControls
           drawCost={DRAW_COST}
@@ -121,8 +204,8 @@ function App() {
           canEndTurn={state.turn === "player"}
           soundMuted={soundMuted}
           shortcutsEnabled={shortcutsEnabled}
-          onDrawCard={() => dispatch({ type: "DRAW_CARD" })}
-          onEndTurn={() => dispatch({ type: "END_PLAYER_TURN" })}
+          onDrawCard={() => dispatchPlayer({ type: "DRAW_CARD" }) === null}
+          onEndTurn={() => dispatchPlayer({ type: "END_PLAYER_TURN" }) === null}
           onToggleSound={toggleSoundMuted}
         />
 
@@ -130,7 +213,11 @@ function App() {
           variant="player"
           slots={state.playerBoard}
           highlightEmptySlots={state.selectedInstanceId !== null}
-          onPlaceCard={(slotIndex) => dispatch({ type: "PLACE_CARD", slotIndex })}
+          onPlaceCard={(slotIndex) => {
+            // with nothing selected, pressing a played card asks for nothing, so there is nothing to answer
+            if (state.selectedInstanceId === null && state.playerBoard[slotIndex] !== undefined) return undefined;
+            return dispatchPlayer({ type: "PLACE_CARD", slotIndex }) === null;
+          }}
         />
 
         <Hand
@@ -139,8 +226,9 @@ function App() {
           playerMana={state.player.mana}
           canPlace={state.turn === "player" && !allPlayerSlotsFull(state)}
           shortcutsEnabled={shortcutsEnabled}
-          onSelectCard={(instanceId) => dispatch({ type: "SELECT_CARD", instanceId })}
-          onDropCard={(slotIndex) => dispatch({ type: "PLACE_CARD", slotIndex })}
+          onSelectCard={(instanceId) => dispatchPlayer({ type: "SELECT_CARD", instanceId }) === null}
+          onDropCard={(slotIndex) => dispatchPlayer({ type: "PLACE_CARD", slotIndex })}
+          onDropMissed={() => reportRejection({ reason: "drop-missed" })}
         />
 
         <PlayerPanel

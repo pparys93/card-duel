@@ -1,5 +1,8 @@
 import styles from "./GameControls.module.css";
 import KeyHint from "../KeyHint/KeyHint";
+import { ignoreHeldEnter } from "../../utils/ignoreHeldEnter";
+import { useShake } from "../../hooks/useShake";
+import { DRAW_BUTTON_TARGET, END_TURN_BUTTON_TARGET } from "../../utils/shakeRequests";
 
 interface GameControlsProps {
   drawCost: number;
@@ -7,8 +10,9 @@ interface GameControlsProps {
   canEndTurn: boolean;
   soundMuted: boolean;
   shortcutsEnabled: boolean;
-  onDrawCard?: () => void;
-  onEndTurn?: () => void;
+  // return false when the game turned the action down, which makes the button shake
+  onDrawCard?: () => boolean | undefined;
+  onEndTurn?: () => boolean | undefined;
   onToggleSound?: () => void;
 }
 
@@ -22,6 +26,9 @@ function GameControls({
   onEndTurn,
   onToggleSound,
 }: GameControlsProps) {
+  const drawShake = useShake(DRAW_BUTTON_TARGET);
+  const endTurnShake = useShake(END_TURN_BUTTON_TARGET);
+
   return (
     <div className={styles.controls} role="group" aria-label="Game controls">
       <button
@@ -51,9 +58,13 @@ function GameControls({
       </button>
       <button
         type="button"
-        className={`${styles.button} ${styles.draw}`}
-        onClick={onDrawCard}
-        disabled={!canDraw}
+        className={[styles.button, styles.draw, drawShake.shaking && styles.shake].filter(Boolean).join(" ")}
+        onClick={() => {
+          if (onDrawCard?.() === false) drawShake.shake();
+        }}
+        onAnimationEnd={drawShake.onAnimationEnd}
+        onKeyDown={ignoreHeldEnter}
+        aria-disabled={!canDraw || undefined}
         aria-label={`Draw Card, costs ${drawCost} mana`}
         aria-keyshortcuts={shortcutsEnabled ? "D" : undefined}
       >
@@ -65,9 +76,13 @@ function GameControls({
       </button>
       <button
         type="button"
-        className={`${styles.button} ${styles.endTurn}`}
-        onClick={onEndTurn}
-        disabled={!canEndTurn}
+        className={[styles.button, styles.endTurn, endTurnShake.shaking && styles.shake].filter(Boolean).join(" ")}
+        onClick={() => {
+          if (onEndTurn?.() === false) endTurnShake.shake();
+        }}
+        onAnimationEnd={endTurnShake.onAnimationEnd}
+        onKeyDown={ignoreHeldEnter}
+        aria-disabled={!canEndTurn || undefined}
         aria-keyshortcuts={shortcutsEnabled ? "E" : undefined}
       >
         End Turn

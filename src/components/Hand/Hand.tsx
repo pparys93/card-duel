@@ -9,8 +9,9 @@ interface HandProps {
   playerMana: number;
   canPlace: boolean;
   shortcutsEnabled: boolean;
-  onSelectCard?: (instanceId: string) => void;
+  onSelectCard?: (instanceId: string) => boolean | undefined;
   onDropCard?: (slotIndex: number) => void;
+  onDropMissed?: () => void;
 }
 
 function Hand({
@@ -21,6 +22,7 @@ function Hand({
   shortcutsEnabled,
   onSelectCard,
   onDropCard,
+  onDropMissed,
 }: HandProps) {
   const isTouchDevice = window.matchMedia("(pointer: coarse)").matches;
 
@@ -35,8 +37,10 @@ function Hand({
           affordable={card.mana <= playerMana}
           canPlace={canPlace}
           handPosition={shortcutsEnabled ? index + 1 : undefined}
+          shakeTarget={card.instanceId}
           onSelect={() => onSelectCard?.(card.instanceId)}
           onDrop={onDropCard}
+          onDropMissed={onDropMissed}
         />
       ))}
     </div>

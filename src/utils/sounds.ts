@@ -1,6 +1,7 @@
 import { isScreenGuardActive } from "./screenGuard";
 
 export type SoundName =
+  | "actionRejected"
   | "buttonClick"
   | "cardDraw"
   | "cardPlace"
@@ -12,6 +13,7 @@ export type SoundName =
 const AUDIO_BASE = `${import.meta.env.BASE_URL}assets/audio/`;
 
 const sounds: Record<SoundName, HTMLAudioElement> = {
+  actionRejected: new Audio(`${AUDIO_BASE}action-rejected.mp3`),
   buttonClick: new Audio(`${AUDIO_BASE}button-click.mp3`),
   cardDraw: new Audio(`${AUDIO_BASE}card-draw.mp3`),
   cardPlace: new Audio(`${AUDIO_BASE}card-place.mp3`),

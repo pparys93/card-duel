@@ -106,7 +106,7 @@
   box-shadow: var(--shadow-box-btn-end-turn);
 }
 
-.endTurn:active:not(:disabled) {
+.endTurn:active:not([aria-disabled="true"]) {
   filter: brightness(0.96);
   transform: translateY(0);
 }
@@ -118,9 +118,31 @@
   box-shadow: var(--shadow-box-btn-draw);
 }
 
-.draw:active:not(:disabled) {
+.draw:active:not([aria-disabled="true"]) {
   filter: brightness(0.96);
   transform: translateY(0);
+}
+
+.shake {
+  animation: shake 0.35s ease-in-out;
+}
+
+/* translate, not transform: the hover lift stays untouched */
+@keyframes shake {
+  0%, 100% { translate: 0; }
+  20% { translate: -6px; }
+  40% { translate: 6px; }
+  60% { translate: -4px; }
+  80% { translate: 4px; }
+}
+
+/* only the middle keyframe: the start and end are the button's own opacity (an unavailable button is dimmed) */
+@keyframes shakeFadeOnly {
+  50% { opacity: 0.3; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shake { animation-name: shakeFadeOnly; }
 }
 
 @media (hover: hover) {
@@ -128,12 +150,12 @@
     opacity: 1;
   }
 
-  .endTurn:hover:not(:disabled) {
+  .endTurn:hover:not([aria-disabled="true"]) {
     transform: translateY(-2px);
     box-shadow: var(--shadow-box-btn-end-turn-hover);
   }
 
-  .draw:hover:not(:disabled) {
+  .draw:hover:not([aria-disabled="true"]) {
     background: var(--color-bg-btn-draw-hover);
     transform: translateY(-2px);
     box-shadow: var(--shadow-box-btn-draw-hover);

@@ -45,6 +45,7 @@ function PlayerPanel({
     .filter(Boolean)
     .join(" ");
 
+  // the stats are not live regions: the game log announces every change, with context
   return (
     <section className={panelClassName} aria-label={`${name} status`}>
       <h2 className={nameClassName}>{name}</h2>
@@ -58,11 +59,7 @@ function PlayerPanel({
 
         <div className={`${styles.stat} ${styles.hp}`}>
           <dt className={styles.term}>HP</dt>
-          <dd
-            className={styles.value}
-            aria-live={isEnemy ? "polite" : "assertive"}
-            aria-atomic="true"
-          >
+          <dd className={styles.value}>
             {hp}
             {popups.map((popup) => (
               <span
@@ -79,9 +76,7 @@ function PlayerPanel({
 
         <div className={`${styles.stat} ${styles.mana}`}>
           <dt className={styles.term}>Mana</dt>
-          <dd className={styles.value} aria-live="polite" aria-atomic="true">
-            {mana}
-          </dd>
+          <dd className={styles.value}>{mana}</dd>
         </div>
       </dl>
     </section>

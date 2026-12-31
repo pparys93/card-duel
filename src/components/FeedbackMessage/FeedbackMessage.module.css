@@ -1,0 +1,60 @@
+.message {
+  /* shares the enemy board's grid cell, so it sits right under the enemy panel at any size */
+  grid-area: enemy-board;
+  align-self: start;
+  justify-self: center;
+  position: relative;
+  z-index: 1;
+
+  max-width: min(90vw, 28rem);
+  padding: var(--size-space-global-xs) var(--size-space-global-sm);
+
+  border: 1px solid var(--color-border-feedback-message);
+  border-radius: var(--size-radius-feedback-message);
+  background: var(--color-bg-feedback-message);
+  box-shadow: var(--shadow-box-panel);
+
+  color: var(--color-text-feedback-message);
+  font-size: var(--size-font-global-md);
+  font-weight: 700;
+  letter-spacing: var(--size-letter-spacing-global-normal);
+  text-align: center;
+
+  pointer-events: none;
+  animation: messageLife 3.5s ease-out forwards;
+}
+
+@keyframes messageLife {
+  0% {
+    opacity: 0;
+    transform: translateY(-0.5rem);
+  }
+  8%,
+  85% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .message {
+    animation-name: messageLifeFadeOnly;
+  }
+}
+
+@keyframes messageLifeFadeOnly {
+  0% {
+    opacity: 0;
+  }
+  8%,
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}

@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { cards } from "../data/cards";
 import { MAX_HAND_SIZE } from "./constants";
+import type { GameAction } from "./reducer";
+import { explainRejection } from "./rejection";
 import { getShortcutCommand, type ShortcutKeyEvent } from "./shortcuts";
 import { emptyBoard, makeHandCard, makeState } from "../test/helpers";
 
@@ -32,8 +34,8 @@ describe("getShortcutCommand", () => {
       expect(getShortcutCommand(press(code), state)).toEqual({ type: "SELECT_CARD", instanceId });
     });
 
-    it("returns nothing for a position past the end of the hand", () => {
-      expect(getShortcutCommand(press("Digit4"), state)).toBeNull();
+    it("reports a position past the end of the hand as having no card", () => {
+      expect(getShortcutCommand(press("Digit4"), state)).toEqual({ type: "NO_CARD_AT_POSITION" });
     });
 
     it("covers exactly MAX_HAND_SIZE positions", () => {
@@ -71,9 +73,22 @@ describe("getShortcutCommand", () => {
       });
     });
 
-    it("returns nothing when every slot is taken (there is no valid index to send)", () => {
+    it("sends slot 0 when every slot is taken, so the reducer gives its usual answer", () => {
       const board = emptyBoard().map(() => slotCard);
-      expect(getShortcutCommand(press("KeyS"), makeState({ playerBoard: board }))).toBeNull();
+      expect(getShortcutCommand(press("KeyS"), makeState({ playerBoard: board }))).toEqual({
+        type: "PLACE_CARD",
+        slotIndex: 0,
+      });
+    });
+
+    // nothing can be selected on a full board (placing the last card clears the selection), so
+    // "select a card first" is the one answer S gives, with a free slot or without one
+    it.each([
+      ["a free slot", makeState()],
+      ["every slot taken", makeState({ playerBoard: emptyBoard().map(() => slotCard) })],
+    ])("answers 'select a card first' when nothing is selected and there is %s", (_label, state) => {
+      const action = getShortcutCommand(press("KeyS"), state) as GameAction;
+      expect(explainRejection(state, action)).toEqual({ reason: "no-card-selected" });
     });
   });
 
@@ -137,6 +152,32 @@ describe("getShortcutCommand", () => {
 
   it("ignores a held key (repeat)", () => {
     expect(getShortcutCommand(press("KeyD", { repeat: true }), makeState())).toBeNull();
+  });
+
+  it("does not repeat the report of a missed shortcut while the key is held", () => {
+    expect(getShortcutCommand(press("Digit4", { repeat: true }), makeState())).toBeNull();
+  });
+
+  describe("no shortcut key is ever silent", () => {
+    const everyShortcut = [
+      ...Array.from({ length: MAX_HAND_SIZE }, (_, i) => `Digit${i + 1}`),
+      "KeyS",
+      "KeyD",
+      "KeyE",
+      "KeyM",
+      "Escape",
+    ];
+    const fullBoard = emptyBoard().map(() => slotCard);
+
+    it.each([
+      ["an empty hand", makeState()],
+      ["a full board", makeState({ hand: [first], playerBoard: fullBoard })],
+      ["the enemy's turn", makeState({ turn: "enemy", hand: [first] })],
+    ])("answers every shortcut key with %s", (_label, state) => {
+      for (const code of everyShortcut) {
+        expect(getShortcutCommand(press(code), state), code).not.toBeNull();
+      }
+    });
   });
 
   it.each(["ctrlKey", "metaKey", "altKey"] as const)(

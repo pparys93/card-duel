@@ -236,6 +236,13 @@ describe("PLACE_CARD", () => {
   const withSelected = (card: ReturnType<typeof makeHandCard>, overrides: Partial<GameState> = {}) =>
     makeState({ hand: [card, healCard], selectedInstanceId: card.instanceId, ...overrides });
 
+  it("removes only the played copy when the hand holds the same card twice", () => {
+    const hand = [makeHandCard("first"), makeHandCard("second")];
+    const state = makeState({ hand, selectedInstanceId: "second" });
+
+    expect(place(state, 0).hand.map((card) => card.instanceId)).toEqual(["first"]);
+  });
+
   describe("attack card", () => {
     it("damages the enemy, spends mana, fills the slot, removes the card from hand and clears the selection", () => {
       const state = withSelected(cheapAttack, { player: { hp: 12, mana: 5 } });
@@ -296,6 +303,20 @@ describe("PLACE_CARD", () => {
   it("allows a card that costs exactly the player's remaining mana", () => {
     const state = withSelected(costlyAttack, { player: { hp: MAX_HP, mana: costlyAttack.mana } });
     expect(place(state, 0).player.mana).toBe(0);
+  });
+
+  it("keeps the cards already on the board when another one is placed", () => {
+    const board = emptyBoard();
+    board[0] = cards[0];
+    board[3] = cards[1];
+    const state = withSelected(cheapAttack, { playerBoard: board });
+
+    const next = place(state, 1);
+
+    expect(next.playerBoard[0]).toBe(cards[0]);
+    expect(next.playerBoard[1]?.id).toBe(cheapAttack.id);
+    expect(next.playerBoard[3]).toBe(cards[1]);
+    expect(next.playerBoard.filter(Boolean)).toHaveLength(3);
   });
 
   describe("rejections", () => {

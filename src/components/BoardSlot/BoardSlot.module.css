@@ -50,11 +50,48 @@
 
   border-style: solid;
   cursor: default;
+}
+
+/* the enemy board takes no input; an occupied player slot still has to receive the press */
+.inactive.occupied {
   pointer-events: none;
 }
 
+.shake {
+  animation: shake 0.35s ease-in-out;
+}
+
+@keyframes shake {
+  0%,
+  100% {
+    translate: 0;
+  }
+  20% {
+    translate: -6px;
+  }
+  40% {
+    translate: 6px;
+  }
+  60% {
+    translate: -4px;
+  }
+  80% {
+    translate: 4px;
+  }
+}
+
+@keyframes shakeFadeOnly {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+
 @media (hover: hover) {
-  .slot:not(.inactive):hover {
+  .slot:not(.inactive):not(.occupied):hover {
     transform: translateY(-4px);
     background-color: var(--color-bg-slot-hover);
     border-color: var(--color-border-slot-hover);
@@ -79,5 +116,9 @@
 
   .slot:hover {
     transform: none;
+  }
+
+  .shake {
+    animation-name: shakeFadeOnly;
   }
 }
