@@ -90,12 +90,14 @@ This project is also used to practice a professional frontend workflow:
 - glassmorphism-inspired UI containers,
 - subtle depth effects using shadows and backdrop blur,
 - animated card entrances and spell-cast glow effects,
-- floating damage/heal indicators over stat panels.
+- floating damage/heal indicators over stat panels,
+- a brief on-screen message and a shake of the card, slot or button involved when an action is rejected.
 
 ### 🔊 Sound Design
 - audio feedback for core card interactions, including drawing, previewing, selecting, and playing cards,
 - distinct sound cues for interface actions, spell effects, and match outcomes,
-- sound mute toggle with the choice remembered between visits.
+- sound mute toggle with the choice remembered between visits,
+- a warning sound for rejected actions.
 
 ### ♿ Accessibility & UX
 - semantic HTML structure,
@@ -108,7 +110,10 @@ This project is also used to practice a professional frontend workflow:
 - screen-guard overlay when the browser window is too short or the device is in a non-optimal orientation,
 - game rules overlay shown on load, introducing new players to the mechanics before their first move,
 - keyboard shortcuts for the core actions, exposed through `aria-keyshortcuts`, with a toggle to turn them off,
-- shortcut hints shown only during keyboard navigation.
+- shortcut hints shown only during keyboard navigation,
+- a game log read by screen readers that reports what happens in the duel, such as cards drawn and played, the enemy's turn and how much mana is left,
+- explanations for rejected actions in the same log (not enough mana, a full hand, not your turn and more),
+- spoken confirmations for shortcuts that otherwise change nothing audible (selecting a card, muting).
 
 ### 🧱 CSS Architecture
 - CSS Modules for component-scoped styling, colocated with each component,
@@ -122,6 +127,7 @@ This project is also used to practice a professional frontend workflow:
 - centralized game state via a single reducer (`useReducer`), with every game rule expressed as a state transition,
 - strict typing throughout - card data, icon data, and game state all fully typed, catching data-shape mistakes at compile time,
 - side effects (timers, sound, focus, keyboard input) kept out of the reducer and handled in dedicated hooks and effects,
+- game events (`getGameEvents`) and rejection reasons (`explainRejection`) derived as pure, unit-tested functions, with all the wording kept in one place (`formatGameEvent`, `formatRejection`),
 - dynamic card rendering, fan-layout scaling, card placement, mana system, turn management, draw mechanic, health system, enemy turn AI, win/lose conditions, pointer-based drag and drop, and an audio feedback system - all ported from the original vanilla JS implementation.
 
 ---
@@ -172,6 +178,7 @@ card-duel/
 │   ├── App.module.css
 │   │
 │   ├── components/
+│   │   ├── Announcer/
 │   │   ├── Board/
 │   │   ├── BoardCard/
 │   │   ├── BoardSlot/
@@ -180,6 +187,7 @@ card-duel/
 │   │   ├── CardContent/
 │   │   ├── CardManaBadge/
 │   │   ├── CardStat/
+│   │   ├── FeedbackMessage/
 │   │   ├── GameControls/
 │   │   ├── GameOverOverlay/
 │   │   ├── Hand/
@@ -192,18 +200,26 @@ card-duel/
 │   │   (each with a colocated .tsx + .module.css)
 │   │
 │   ├── game/
+│   │   ├── confirmations.ts
+│   │   ├── confirmations.test.ts
 │   │   ├── constants.ts
+│   │   ├── events.ts
+│   │   ├── events.test.ts
 │   │   ├── initialState.ts
 │   │   ├── reducer.ts
 │   │   ├── reducer.test.ts
 │   │   ├── reducer.invariants.test.ts
+│   │   ├── rejection.ts
+│   │   ├── rejection.test.ts
 │   │   ├── shortcuts.ts
 │   │   ├── shortcuts.test.ts
 │   │   └── types.ts
 │   │
 │   ├── hooks/
+│   │   ├── useGameLog.ts
 │   │   ├── useInputMode.ts
 │   │   ├── useKeyboardShortcuts.ts
+│   │   ├── useShake.ts
 │   │   └── useSoundEffects.ts
 │   │
 │   ├── data/
@@ -218,12 +234,18 @@ card-duel/
 │   │   └── card.ts
 │   │
 │   ├── utils/
+│   │   ├── announcer.ts
+│   │   ├── announcer.test.ts
 │   │   ├── deepFreeze.ts
+│   │   ├── describeCard.ts
 │   │   ├── drawHand.ts
 │   │   ├── drawHand.test.ts
 │   │   ├── getCardFanTransform.ts
+│   │   ├── ignoreHeldEnter.ts
 │   │   ├── pickRandom.ts
 │   │   ├── screenGuard.ts
+│   │   ├── shakeRequests.ts
+│   │   ├── shakeRequests.test.ts
 │   │   ├── shortcutsPreference.ts
 │   │   ├── shortcutsPreference.test.ts
 │   │   └── sounds.ts
@@ -231,8 +253,9 @@ card-duel/
 │   └── styles/
 │       ├── tokens.css
 │       ├── global.css
-│       ├── overlay.module.css
-│       └── button.module.css
+│       ├── a11y.module.css
+│       ├── button.module.css
+│       └── overlay.module.css
 │
 ├── README.md
 ├── CHANGELOG.md
@@ -247,6 +270,7 @@ card-duel/
 App
 ├── RulesOverlay
 ├── ScreenGuard
+├── Announcer
 ├── GameOverOverlay
 │
 └── <main> (CSS Grid battlefield)
@@ -255,6 +279,7 @@ App
     ├── PlayerPanel (enemy)
     ├── Board (enemy)
     │   └── BoardSlot × 4 → BoardCard
+    ├── FeedbackMessage
     │
     ├── GameControls
     │   └── KeyHint × 3
@@ -275,7 +300,7 @@ App
 
 ## 🚧 Project Status
 
-Current version: [`v1.2.2`](./CHANGELOG.md) - complete
+Current version: [`v1.3.0`](./CHANGELOG.md) - complete
 
 > 🚀 **[Live Demo](https://pparys93.github.io/card-duel)**
 
@@ -311,6 +336,12 @@ Current version: [`v1.2.2`](./CHANGELOG.md) - complete
 |---|---|
 | <img src="assets/images/card-entrance.gif" width="300" alt="A played card fading in on a board slot"> | <img src="assets/images/popup.gif" width="220" alt="Floating damage and heal numbers above a player's HP; Mana changes without them"> |
 
+### 💬 Game Feedback
+
+| Rejected Action |
+|---|
+| <img src="assets/images/rejected-action.gif" width="200" alt="Clicking a card that costs too much: the card shakes and a message appears under the enemy panel"> |
+
 ### 📊 Quality
 
 | Desktop | Mobile |
@@ -337,7 +368,7 @@ This isn't just a game. It's a structured self-education path through the joy of
 - state management with reducers (`useReducer`), keeping side effects (timers, sound, focus) out of the reducer,
 - CI/CD basics: automated checks on pull requests (lint, tests, build) and automated deployment with GitHub Actions,
 - working with AI as a development assistant: defining the architecture and rules myself, critically evaluating its suggestions, independently debugging and validating the resulting code, and rejecting or revising solutions that don't hold up under testing,
-- unit testing with Vitest: testing a reducer in isolation, mocking randomness, and a seeded randomized test that checks the game rules after every action.
+- unit testing with Vitest: testing a reducer in isolation, mocking randomness, and seeded randomized tests that check the game rules after every action and keep the rejection messages in sync with the reducer.
 
 This project taught me a lot about modern frontend development, but just as importantly, it showed me how much further there still is to go. That's exactly why I keep learning, experimenting, making mistakes, figuring out why things break, and improving the way I approach coding.
 
@@ -363,6 +394,7 @@ The project's own code is released under the [MIT License](./LICENSE). Full lice
 
 | Asset | Source | Author | License |
 |---|---|---|---|
+| `action-rejected.mp3` | [Pixabay](https://pixabay.com/pl/sound-effects/filmy-i-efekty-specjalne-error-126627/) | u_31vnwfmzt6 | [Pixabay Content License][pixabay] |
 | `button-click.mp3` | [Pixabay](https://pixabay.com/pl/sound-effects/filmy-i-efekty-specjalne-keyboard-press-351952/) | KoiRoylers | [Pixabay Content License][pixabay] |
 | `card-preview.mp3` | [Pixabay](https://pixabay.com/pl/sound-effects/filmy-i-efekty-specjalne-card-mixing-48088/) | krnfa (Freesound) | [Pixabay Content License][pixabay] |
 | `spell-effect.mp3` | [Pixabay](https://pixabay.com/pl/sound-effects/filmy-i-efekty-specjalne-spell-casting-229208/) | Universfield | [Pixabay Content License][pixabay] |

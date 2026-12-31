@@ -4,6 +4,22 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html). U
 
 ---
 
+## [v1.3.0] - Game Feedback | 2026-12-31
+
+### Added
+- A game log for assistive technologies: one live region announces a new game, what you drew (with its cost, type and value), that your selection was cleared when the draw made the selected card too expensive, what you played and its effect, what the enemy played (a repeated card is counted, e.g. "Lightning twice") or that it played nothing, and whose turn it is; your own moves and the start of your turn state the mana you have left
+- Explanations for rejected actions (not enough mana, a full hand or board, a card already drawn this turn, not your turn, no selected card, no card at the pressed number): announced in the game log and shown briefly on screen
+- A warning sound for rejected actions, following the sound mute toggle
+- A card, slot or button you clicked, tapped or activated with the keyboard shakes when the game turns the action down (a quick fade instead of movement with `prefers-reduced-motion`); a card dropped away from a free slot is reported too; a keyboard shortcut that is turned down shakes the card or button it was meant for
+- Keyboard shortcuts confirm what they did when nothing else announces it: selecting or clearing a card, muting and unmuting sound
+
+### Changed
+- HP and Mana in the player panels are no longer announced as bare numbers by assistive technologies; the game log reports every change with context instead
+- Draw Card, End Turn and filled player slots stay focusable when unavailable, so keyboard focus is not lost and they can explain why
+- After the rules or the game-over screen closes, screen readers hear the page title instead of the whole page
+
+---
+
 ## [v1.2.0] - Keyboard Shortcuts | 2026-11-22
 
 ### Added
@@ -213,6 +229,7 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html). U
 
 ---
 
+[v1.3.0]: https://github.com/pparys93/card-duel/releases/tag/v1.3.0
 [v1.2.0]: https://github.com/pparys93/card-duel/releases/tag/v1.2.0
 [v1.2.1]: https://github.com/pparys93/card-duel/releases/tag/v1.2.1
 [v1.2.2]: https://github.com/pparys93/card-duel/releases/tag/v1.2.2
