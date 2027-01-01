@@ -300,7 +300,7 @@ App
 
 ## 🚧 Project Status
 
-Current version: [`v1.3.0`](./CHANGELOG.md) - complete
+Current version: [`v1.3.0`](./CHANGELOG.md)
 
 > 🚀 **[Live Demo](https://pparys93.github.io/card-duel)**
 
