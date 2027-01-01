@@ -19,7 +19,10 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html). U
 - After the rules or the game-over screen closes, screen readers hear the page title instead of the whole page
 
 <details>
-<summary><strong>Patches on top of v1.3.0</strong> - v1.3.1</summary>
+<summary><strong>Patches on top of v1.3.0</strong> - v1.3.1 - v1.3.2</summary>
+
+**[v1.3.2] | 2027-01-01**
+- Fixed: keys and taps are ignored while a card is being dragged, so they can no longer swap the dragged card, play it early or end the turn mid-gesture
 
 **[v1.3.1] | 2027-01-01**
 - Fixed: holding `Enter` through the final blow no longer presses "Play Again" and skips the result screen
@@ -238,6 +241,7 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html). U
 
 [v1.3.0]: https://github.com/pparys93/card-duel/releases/tag/v1.3.0
 [v1.3.1]: https://github.com/pparys93/card-duel/releases/tag/v1.3.1
+[v1.3.2]: https://github.com/pparys93/card-duel/releases/tag/v1.3.2
 [v1.2.0]: https://github.com/pparys93/card-duel/releases/tag/v1.2.0
 [v1.2.1]: https://github.com/pparys93/card-duel/releases/tag/v1.2.1
 [v1.2.2]: https://github.com/pparys93/card-duel/releases/tag/v1.2.2

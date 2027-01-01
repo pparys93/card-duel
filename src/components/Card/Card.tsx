@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import type { CSSProperties, KeyboardEvent, PointerEvent } from "react";
 import type { CardData } from "../../types/card";
@@ -55,6 +55,23 @@ function Card({
   });
   const [isDragging, setIsDragging] = useState(false);
   const { shaking, shake, onAnimationEnd } = useShake(shakeTarget);
+
+// a drop plays whichever card is selected, so no other input may act mid-drag;
+// capture on window runs before the shortcuts and before any element's own handlers
+  useEffect(() => {
+    if (!isDragging) return;
+
+    const swallow = (event: Event) => {
+      const { key, ctrlKey, metaKey, altKey } = event as globalThis.KeyboardEvent;
+      // browser keys stay: modifier combos (e.g. Ctrl+R) and function keys (e.g. F5)
+      if (event.type === "keydown" && (ctrlKey || metaKey || altKey || /^F\d+$/.test(key))) return;
+      event.preventDefault();
+      event.stopPropagation();
+    };
+    const types = ["keydown", "pointerdown", "click"];
+    types.forEach((type) => window.addEventListener(type, swallow, true));
+    return () => types.forEach((type) => window.removeEventListener(type, swallow, true));
+  }, [isDragging]);
 
   const endDrag = () => {
     cardRef.current?.style.removeProperty("transform");
@@ -185,6 +202,11 @@ function Card({
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
       onPointerCancel={endDrag}
+      // without this a lost capture would leave the drag, and the input block with it, on for good;
+      // the target check skips the bubbled event from a child's implicit touch capture
+      onLostPointerCapture={(event) => {
+        if (event.target === event.currentTarget) endDrag();
+      }}
       onPointerEnter={handlePointerEnter}
       onAnimationEnd={onAnimationEnd}
     >
