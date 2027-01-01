@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { ignoreHeldEnter } from "../../utils/ignoreHeldEnter";
 import styles from "./GameOverOverlay.module.css";
 
 interface GameOverOverlayProps {
@@ -69,7 +70,14 @@ function GameOverOverlay({ visible, outcome, onPlayAgain }: GameOverOverlayProps
       <p id="game-over-message" className={styles.message}>
         {content?.message}
       </p>
-      <button ref={buttonRef} type="button" className={styles.button} onClick={onPlayAgain}>
+      {/* takes focus while the finishing Enter may still be held: its auto-repeat would restart the game */}
+      <button
+        ref={buttonRef}
+        type="button"
+        className={styles.button}
+        onClick={onPlayAgain}
+        onKeyDown={ignoreHeldEnter}
+      >
         Play Again
       </button>
     </div>
